@@ -81,11 +81,13 @@ export function ManagerView() {
         ]}
         assistant={<AIQuickCommand suggestions={suggestions} />}
       />
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
         <div className="flex min-w-0 flex-col gap-6 lg:col-span-7">
           <UnassignedQueue data={data} db={db} onAutoAll={() => setAutoOpen(true)} />
           <AttentionCard data={data} db={db} now={now} />
           <DealsCard data={data} db={db} now={now} />
+          {/* Team target sits under Deals so the left column is not left short beside the long right column */}
+          <TeamTargets data={data} />
         </div>
         <div className="flex min-w-0 flex-col gap-6 lg:col-span-5">
           <TeamBoard data={data} db={db} />
@@ -93,10 +95,10 @@ export function ManagerView() {
           <div id="today-team-visits" className="scroll-mt-24">
             <AppointmentsTimeline appointments={data.visits} db={db} now={now} ownerColor={ownerColor} canPlan={false} title={t('manager.visits.title')} description={t('manager.visits.subtitle', { count: data.visits.length })} />
           </div>
-          <TeamTargets data={data} />
-          <ModuleAssistant module="insights" scope="team" />
         </div>
       </div>
+      {/* the insights assistant always comes last on Today, after the day's work */}
+      <ModuleAssistant module="insights" scope="team" />
       <AutoAssignConfirm open={autoOpen} onOpenChange={setAutoOpen} ids={data.unassigned.map((u) => u.lead.id)} db={db} />
     </div>
   )

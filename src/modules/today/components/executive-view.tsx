@@ -66,24 +66,38 @@ export function ExecutiveView() {
         ]}
         assistant={<AIQuickCommand suggestions={suggestions} />}
       />
-      {/* one column below lg in the order hero, priorities, appointments, targets, then the rest (DS §14 rule 4) */}
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-        <div className="min-w-0 lg:col-span-7">
-          <PriorityList items={data.items} db={db} scores={data.scores} now={now} />
+      {/* Two independent columns from lg, the same 7 / 5 split as the manager view, so neither column's height pushes
+          the other's cards down. Below lg the columns dissolve (contents) into one list in the order hero, priorities,
+          appointments, targets, then the rest (DS §14 rule 4); the insights assistant sits last, below everything. */}
+      <div className="flex flex-col gap-6 lg:grid lg:grid-cols-12 lg:items-start">
+        <div className="flex min-w-0 flex-col gap-6 max-lg:contents lg:col-span-7">
+          <div className="min-w-0 order-1">
+            <PriorityList items={data.items} db={db} scores={data.scores} now={now} />
+          </div>
+          <div className="min-w-0 order-5">
+            <LeadSections data={data} db={db} now={now} />
+          </div>
         </div>
-        <div className="flex min-w-0 flex-col gap-6 lg:col-span-5 lg:row-span-2">
-          <div id="today-appts" className="scroll-mt-24">
+        <div className="flex min-w-0 flex-col gap-6 max-lg:contents lg:col-span-5">
+          <div id="today-appts" className="order-2 min-w-0 scroll-mt-24">
             <AppointmentsTimeline appointments={data.appointments} db={db} now={now} title={t('appointments.title')} description={t('appointments.subtitle', { count: data.appointments.length })} />
           </div>
-          <TargetsCard data={data} now={now} />
-          <ModuleAssistant module="insights" scope="personal" />
-          <MatchesCard matches={data.matches} db={db} />
-        </div>
-        <div className="min-w-0 lg:col-span-7">
-          <LeadSections data={data} db={db} now={now} />
+          <div className="order-3 min-w-0"><TargetsCard data={data} now={now} /></div>
+          <div className="order-6 min-w-0"><MatchesCard matches={data.matches} db={db} /></div>
         </div>
       </div>
-      <VisitedStrip items={data.visitedNotBooked} db={db} />
+      {/* last row: Visited, not booked beside the insights assistant (same 7 / 5 split as above, equal heights); the
+          assistant stays last, and takes the whole row when nothing is waiting in Visited, not booked */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        {data.visitedNotBooked.length > 0 && (
+          <div className="min-w-0 lg:col-span-7 [&>section]:h-full">
+            <VisitedStrip items={data.visitedNotBooked} db={db} />
+          </div>
+        )}
+        <div className={data.visitedNotBooked.length > 0 ? 'min-w-0 lg:col-span-5 [&>section]:h-full' : 'min-w-0 lg:col-span-12'}>
+          <ModuleAssistant module="insights" scope="personal" />
+        </div>
+      </div>
     </div>
   )
 }
