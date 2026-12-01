@@ -1,4 +1,4 @@
-# RealSpec CRM (crm-e2e)
+# RealSpec CRM (real-estate-v2)
 
 A frontend-only real-estate CRM demo for Indian sales teams: leads, qualification, properties and matching, appointments, tasks, pipeline, bulk import, reports, team and an AI assistant. All data lives in the browser (localStorage), seeded with realistic relative-date demo data, so the app always looks "live" on the day you open it.
 
@@ -6,10 +6,11 @@ React 19 · TypeScript · Vite · Tailwind CSS 4 · shadcn/ui · zustand + immer
 
 ## Setup
 
+Repository: `real-estate-v2`, branch `main`. The app is at the repository root. Older notes write paths as `crm-e2e/...`; read them from the root.
+
 Requirements: Node 24, pnpm (v12 used here). Microsoft Edge for the end-to-end tests.
 
 ```sh
-cd crm-e2e
 pnpm i
 pnpm dev            # http://localhost:5174
 ```
@@ -78,6 +79,7 @@ Farhan Qureshi (on leave) and Kavya Joshi (deactivated) exist in the data to sho
 - `DESIGN_SYSTEM.md` — visual spec and tokens.
 - `ROLE_RESEARCH.md` — role and permission research.
 - `notes/foundation-plan.md` — architecture plan.
-- `PROGRESS.md` — current status.
+- `PROGRESS.md` — current status, recent work and open known issues.
+- `CLAUDE.md` — short guide for AI coding sessions: run, verify, folders and rules.
 
 Known limitations: image OCR downloads its language data on first use (needs internet; paste text as a fallback); voice input needs Chrome or Edge; images are stored as compressed data URLs (about 4 MB cap); WhatsApp and calls open `wa.me` / `tel:` links and are logged when clicked.
