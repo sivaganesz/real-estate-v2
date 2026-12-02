@@ -2,9 +2,10 @@
  * Pipeline rules (master prompt §11, DESIGN_SYSTEM §11.5), kept pure so the board, the list, the mobile tabs and the
  * analytics strip all count deals the same way. Nothing here is stored: values, ageing and predictions are derived.
  */
-import type { ID, Lead, LeadSource, PipelineStageKey, Property, Settings, Task, Temperature, User } from '@/domain/types'
+import type { Classification, Client, ID, Lead, LeadSource, PipelineStageKey, Property, Settings, Task, Temperature, User } from '@/domain/types'
 import { CLOSED_STAGES, LEAD_SOURCES, STAGES } from '@/domain/catalogue'
 import { CRORE, LAKH } from '@/lib/amount'
+import { classificationOf } from '@/lib/classification'
 import { agingOf, stalledDeals, type AgingTone } from '@/lib/stalled'
 
 /** A lead as a deal on the board. */
@@ -25,6 +26,14 @@ export type DealItem = {
   probability: number
   /** Earliest open task (the derived next follow-up). */
   nextFollowUpAt?: string
+  /** That task's title, for the card's next step. */
+  nextTask?: { title: string; dueAt: string }
+  /** Buyer type: the manager's override, else suggested (lib/classification). */
+  classification: Classification
+  /** Won deals: where the client is on the journey after booking. */
+  clientStatus?: Client['status']
+  /** Lost deals: before a booking (pre-sales) or after one was made (post-sales, e.g. a cancelled booking). */
+  lostArea?: 'preSales' | 'postSales'
 }
 
 export const dealValue = (lead: Pick<Lead, 'deal' | 'requirement'>) => lead.deal?.value ?? lead.requirement.budgetMax ?? 0
@@ -38,19 +47,21 @@ export function boardStages(settings: Pick<Settings, 'pipeline'>): PipelineStage
 export type DealContext = {
   properties: Property[]
   users: User[]
-  tasks: Pick<Task, 'leadId' | 'status' | 'dueAt'>[]
-  settings: Pick<Settings, 'pipeline'>
+  tasks: Pick<Task, 'leadId' | 'status' | 'dueAt' | 'title'>[]
+  clients?: Pick<Client, 'id' | 'status'>[]
+  settings: Pick<Settings, 'pipeline' | 'matching'>
   now: Date
   score: (l: Lead) => { score: number; temperature: Temperature; probability: number }
 }
 
 export function buildDeals(leads: Lead[], ctx: DealContext): DealItem[] {
-  const next = new Map<ID, string>()
+  const next = new Map<ID, { title: string; dueAt: string }>()
   for (const t of ctx.tasks) {
     if (t.status !== 'open' || !t.leadId) continue
     const cur = next.get(t.leadId)
-    if (!cur || t.dueAt < cur) next.set(t.leadId, t.dueAt)
+    if (!cur || t.dueAt < cur.dueAt) next.set(t.leadId, { title: t.title, dueAt: t.dueAt })
   }
+  const classCtx = { properties: ctx.properties, settings: ctx.settings, now: ctx.now }
   const stalled = new Set(stalledDeals(leads, ctx.settings, ctx.now).map((s) => s.lead.id))
   return leads.map((lead) => {
     const a = agingOf(lead, ctx.settings, ctx.now)
@@ -63,7 +74,11 @@ export function buildDeals(leads: Lead[], ctx: DealContext): DealItem[] {
       owner: ctx.users.find((u) => u.id === lead.ownerId),
       days: a.days, target: a.target, aging: a.tone, stalled: stalled.has(lead.id),
       score: s.score, temperature: lead.temperatureOverride ?? s.temperature, probability: s.probability,
-      nextFollowUpAt: CLOSED_STAGES.includes(lead.stage) ? undefined : next.get(lead.id),
+      nextFollowUpAt: CLOSED_STAGES.includes(lead.stage) ? undefined : next.get(lead.id)?.dueAt,
+      nextTask: CLOSED_STAGES.includes(lead.stage) ? undefined : next.get(lead.id),
+      classification: classificationOf(lead, classCtx),
+      clientStatus: lead.stage === 'converted' && lead.clientId ? ctx.clients?.find((x) => x.id === lead.clientId)?.status : undefined,
+      lostArea: lead.stage === 'lost' ? (lead.stageHistory.some((h) => h.stage === 'booked' || h.stage === 'converted') ? 'postSales' : 'preSales') : undefined,
     }
   })
 }
@@ -128,7 +143,11 @@ export const activeFilterCount = (f: PipelineFilters) =>
 
 /* ---------- columns ---------- */
 
-export type ColumnSummary = { stage: PipelineStageKey; count: number; value: number; /** 0–1 of the open pipeline value */ share: number }
+export type ColumnSummary = {
+  stage: PipelineStageKey; count: number; value: number; /** 0–1 of the open pipeline value */ share: number
+  /** Average lead score of the column's deals (null when empty). */ avgScore: number | null
+  /** Deals past twice the stage target. */ stuck: number
+}
 
 /** Count, ₹ total and share of the open value per stage. Closed stages have no share (they are not "pipeline"). */
 export function columnSummaries(deals: DealItem[], stages: PipelineStageKey[]): ColumnSummary[] {
@@ -136,7 +155,11 @@ export function columnSummaries(deals: DealItem[], stages: PipelineStageKey[]): 
   return stages.map((stage) => {
     const list = deals.filter((d) => d.lead.stage === stage)
     const value = list.reduce((n, d) => n + d.value, 0)
-    return { stage, count: list.length, value, share: CLOSED_STAGES.includes(stage) || !openTotal ? 0 : value / openTotal }
+    return {
+      stage, count: list.length, value, share: CLOSED_STAGES.includes(stage) || !openTotal ? 0 : value / openTotal,
+      avgScore: list.length ? Math.round(list.reduce((n, d) => n + d.score, 0) / list.length) : null,
+      stuck: list.filter((d) => d.stalled).length,
+    }
   })
 }
 

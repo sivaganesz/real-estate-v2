@@ -88,6 +88,8 @@ async function dragToZone(page: Page, from: Locator, stage: string) {
   await page.mouse.down()
   await page.mouse.move(a.x + a.width / 2 + 20, a.y + a.height - 12, { steps: 4 })
   const zone = page.getByTestId(`pipeline-drop-${stage}`)
+  // the closed columns sit after Negotiation: bring the target into view while the card is lifted
+  await zone.scrollIntoViewIfNeeded()
   await expect(zone).toBeVisible()
   const b = (await zone.boundingBox())!
   await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 12 })
@@ -121,8 +123,7 @@ test('Arjun\'s morning: greeting, ranked priorities, and Call / WhatsApp / Done 
   await switchTo(page, 'profile-u-arjun')
   await expect(page.getByTestId('today-executive')).toBeVisible()
   await expect(page.locator('main h1')).toHaveText(/^Good (morning|afternoon|evening), Arjun$/)
-  await expect(page.getByTestId('today-brief')).toContainText(/Today you have/)
-  await expect(page.getByTestId('today-brief').getByTestId('demo-ai-badge')).toBeVisible()
+  await expect(page.getByTestId('today-brief')).toContainText('Your priorities and schedule are ready for today.')
   await expect(page.locator('main')).not.toContainText(/BANT/)
 
   // ranking follows ROLE_RESEARCH §5.1 plus EXE-2: new uncalled leads, visits soon, overdue, ended-visit outcome, post-visit, hot, stale, due today

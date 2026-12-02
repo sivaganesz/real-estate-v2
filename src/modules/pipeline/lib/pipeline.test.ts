@@ -13,7 +13,7 @@ const ago = (days: number) => new Date(T_NOW.getTime() - days * DAY).toISOString
 const deal = (p: Omit<Partial<DealItem>, 'lead'> & { lead?: Parameters<typeof makeLead>[0] }): DealItem => {
   const lead = makeLead(p.lead ?? {})
   return {
-    value: dealValue(lead), days: 0, target: 3, aging: 'muted', stalled: false, score: 50, temperature: 'warm', probability: 0.3,
+    value: dealValue(lead), days: 0, target: 3, aging: 'muted', stalled: false, score: 50, temperature: 'warm', probability: 0.3, classification: 'general',
     ...p, lead,
   }
 }

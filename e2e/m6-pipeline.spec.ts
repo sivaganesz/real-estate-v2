@@ -48,7 +48,7 @@ async function drag(page: Page, from: Locator, to: Locator) {
   await page.mouse.up()
 }
 
-/** Booked / Won / Lost are not columns: dragging a card shows a bar of drop targets at the bottom. */
+/** Booked / Won / Lost are the closed columns after Negotiation (Won and Lost start collapsed; they still take drops). */
 async function dragToZone(page: Page, from: Locator, stage: string) {
   await from.scrollIntoViewIfNeeded()
   const a = (await from.boundingBox())!
@@ -56,6 +56,8 @@ async function dragToZone(page: Page, from: Locator, stage: string) {
   await page.mouse.down()
   await page.mouse.move(a.x + a.width / 2 + 20, a.y + a.height - 12, { steps: 4 })
   const zone = page.getByTestId(`pipeline-drop-${stage}`)
+  // the closed columns sit after Negotiation: bring the target into view while the card is lifted
+  await zone.scrollIntoViewIfNeeded()
   await expect(zone).toBeVisible()
   const b = (await zone.boundingBox())!
   await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 12 })
@@ -65,9 +67,23 @@ async function dragToZone(page: Page, from: Locator, stage: string) {
 test('manager: board, pointer drag with Undo, Lost needs a reason and Cancel returns the card', async ({ page, consoleProblems }) => {
   await openPipeline(page, 'role-manager')
   const stages = await page.locator('[data-testid^="pipeline-column-"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')!.replace('pipeline-column-', '')))
-  // the board runs up to Negotiation; Booked / Won / Lost are drop targets that appear while dragging
-  expect(stages).toEqual(['new', 'contacted', 'qualified', 'siteVisitScheduled', 'siteVisitDone', 'negotiation'])
-  await expect(page.getByTestId('pipeline-drop-bar')).toBeHidden()
+  // the active pipeline up to Negotiation, then the closed stages apart: Booked open, Won and Lost collapsed
+  expect(stages).toEqual(['new', 'contacted', 'qualified', 'siteVisitScheduled', 'siteVisitDone', 'negotiation', 'booked', 'converted', 'lost'])
+  await expect(page.getByTestId('pipeline-closed')).toBeVisible()
+  await expect(page.getByTestId('expand-booked')).toBeVisible()
+  await expect(page.getByTestId('expand-converted')).toBeVisible()
+  await page.getByTestId('expand-lost').click()
+  await expect(column(page, 'lost').getByTestId('deal-lost-area').first()).toContainText(/Pre-sales|Post-sales/)
+  await page.getByTestId('collapse-lost').click()
+  await page.getByTestId('expand-converted').click()
+  await expect(column(page, 'converted').getByTestId('deal-client').first()).toBeVisible()
+  await page.getByTestId('collapse-converted').click()
+  // any active stage folds too, and a reload brings back the default (six open, three closed folded)
+  await page.getByTestId('collapse-qualified').click()
+  await expect(page.getByTestId('expand-qualified')).toBeVisible()
+  await page.reload()
+  await expect(page.getByTestId('collapse-qualified')).toBeVisible()
+  await expect(page.getByTestId('expand-booked')).toBeVisible()
   // every open column shows its ₹ total and share-of-value bar; cards carry the required parts
   await expect(column(page, 'negotiation').getByRole('meter')).toBeVisible()
   await expect(column(page, 'negotiation')).toContainText('₹')
@@ -102,7 +118,6 @@ test('manager: board, pointer drag with Undo, Lost needs a reason and Cancel ret
   await expect.poll(async () => (await readDb(page)).leads.find((l) => l.name === 'Gaurav Bansal')?.lost?.reason).toBe('boughtElsewhere')
   expect(await stageOf(page, 'Gaurav Bansal')).toBe('lost')
   await expect(card(page, 'Gaurav Bansal')).toHaveCount(0)
-  await expect(page.getByTestId('pipeline-drop-bar')).toBeHidden()
   expect(consoleProblems).toEqual([])
 })
 

@@ -98,8 +98,8 @@ export default function PipelinePage() {
   const leads = useMemo(() => visible.leads(db, user), [db, user])
   const deals = useMemo(() => {
     const ctx = { properties: db.properties, settings: db.settings, now }
-    return buildDeals(leads, { properties: db.properties, users: db.users, tasks: db.tasks, settings: db.settings, now, score: (l) => leadScore(l, ctx) })
-  }, [leads, db.properties, db.users, db.tasks, db.settings, now])
+    return buildDeals(leads, { properties: db.properties, users: db.users, tasks: db.tasks, clients: db.clients, settings: db.settings, now, score: (l) => leadScore(l, ctx) })
+  }, [leads, db.properties, db.users, db.tasks, db.clients, db.settings, now])
   const shown = useMemo(() => deals.filter((d) => stages.includes(d.lead.stage) && matchesDeal(d, filters)), [deals, stages, filters])
   const summaries = useMemo(() => columnSummaries(shown, stages), [shown, stages])
   const totals = useMemo(() => pipelineTotals(shown), [shown])
@@ -218,19 +218,22 @@ export default function PipelinePage() {
   const activeCount = activeFilterCount(filters)
   const nothingAtAll = !deals.length
 
+  // Board / List sits at the end of the search and filter row
+  const viewSwitch = (
+    <Segmented<View>
+      variant="pill" label={t('pipeline:view.label')} value={view} onChange={setView}
+      segments={[
+        { value: 'board', label: t('pipeline:view.board'), icon: <LayoutGrid aria-hidden="true" /> },
+        { value: 'list', label: t('pipeline:view.list'), icon: <List aria-hidden="true" /> },
+      ]}
+    />
+  )
   const header = (
     <PageHeader
       title={t('pipeline:title')}
       subtitle={t('pipeline:subtitle')}
       actions={
         <div className="flex flex-wrap items-center gap-2">
-          <Segmented<View>
-            variant="pill" label={t('pipeline:view.label')} value={view} onChange={setView}
-            segments={[
-              { value: 'board', label: t('pipeline:view.board'), icon: <LayoutGrid aria-hidden="true" /> },
-              { value: 'list', label: t('pipeline:view.list'), icon: <List aria-hidden="true" /> },
-            ]}
-          />
           {can('lead.create') && (
             <Button asChild size="sm"><Link to={paths.newLead()}><Plus />{t('pipeline:addLead')}</Link></Button>
           )}
@@ -310,6 +313,7 @@ export default function PipelinePage() {
             </Chip>
           </>
         }
+        end={viewSwitch}
       />
 
       {!shown.length ? filteredEmpty : view === 'list' ? (

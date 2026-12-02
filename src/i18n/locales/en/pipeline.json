@@ -58,7 +58,16 @@
     "stalledShort": "Stalled deal",
     "overdue": "Follow-up overdue",
     "nextFollowUp": "Next follow-up",
-    "open": "Open lead"
+    "open": "Open lead",
+    "noNextStep": "No next step",
+    "daysShort_one": "{{count}}d",
+    "daysShort_other": "{{count}}d",
+    "scoreTip": "Lead score {{score}}",
+    "client": "Client",
+    "lostArea": {
+      "preSales": "Pre-sales",
+      "postSales": "Post-sales"
+    }
   },
   "dnd": {
     "instructions": "To move a deal, press Space to pick it up. Use the arrow keys to choose a stage, then press Space again to drop it, or Escape to cancel.",
@@ -78,9 +87,14 @@
     "shareLabel": "{{pct}}% of the open pipeline value",
     "dropHere": "Drop a deal here",
     "addLead": "Add lead",
-    "dropBook": "Book it",
-    "dropWon": "Won",
-    "dropLost": "Close as lost"
+    "avg": "Avg",
+    "avgLabel": "Average lead score {{n}}",
+    "stuck_one": "{{count}} stuck too long",
+    "stuck_other": "{{count}} stuck too long",
+    "closed": "Closed stages",
+    "expand": "Show {{stage}}",
+    "collapse": "Hide {{stage}}",
+    "lostSplit": "{{pre}} pre-sales · {{post}} post-sales"
   },
   "strip": {
     "label": "Deals per stage",
