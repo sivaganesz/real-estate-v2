@@ -5,7 +5,7 @@
  * the change then goes through the same services as the buttons, so the Today lists re-rank at once.
  */
 import { useState } from 'react'
-import { ArrowUp, Loader2, Lock, MessageSquareText, Sparkles } from 'lucide-react'
+import { ArrowRight, ArrowUp, Loader2, Lock, MessageSquareText, Sparkles, type LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { useAI } from '@/ai'
@@ -19,10 +19,15 @@ import { toastError, toastUndo } from '@/components/shared/undo-toast'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { usePermission } from '@/hooks/use-permission'
+import { cn } from '@/lib/utils'
 import { executeProposal } from '@/services/commands'
 import { useSessionStore } from '@/store/session-store'
 
-export function AIQuickCommand({ suggestions }: { suggestions: { label: string; command: string }[] }) {
+export type QuickSuggestion = { label: string; command: string; icon?: LucideIcon }
+
+/** `bare`: no frame of its own (it sits inside the Today command card). `tiles`: the suggestions as a grid of quick
+ * actions with icons (executive Today) instead of a line of chips. */
+export function AIQuickCommand({ suggestions, bare, tiles, placeholder }: { suggestions: QuickSuggestion[]; bare?: boolean; tiles?: boolean; placeholder?: string }) {
   const { t } = useTranslation(['today', 'ai'])
   const { ai, context } = useAI()
   const { can } = usePermission()
@@ -68,25 +73,44 @@ export function AIQuickCommand({ suggestions }: { suggestions: { label: string; 
   }
 
   return (
-    <div data-testid="today-ai" className="rounded-xl border border-dashed border-ai-border bg-ai-soft/30 p-3 md:p-4">
-      <form onSubmit={(e) => { e.preventDefault(); void run() }} className="flex items-center gap-2">
-        <span aria-hidden="true" className="hidden size-8 shrink-0 items-center justify-center rounded-md bg-ai-gradient text-ai-foreground sm:inline-flex"><MessageSquareText className="size-4" /></span>
+    <div data-testid="today-ai" className={bare ? "" : "rounded-xl border border-dashed border-ai-border bg-ai-soft/30 p-3 md:p-4"}>
+      <form onSubmit={(e) => { e.preventDefault(); void run() }} className={cn("flex items-center gap-2", bare && "rounded-xl border bg-muted/40 p-1.5 pl-3 focus-within:ring-2 focus-within:ring-ring")}>
+        {!bare && <span aria-hidden="true" className="hidden size-8 shrink-0 items-center justify-center rounded-md bg-ai-gradient text-ai-foreground sm:inline-flex"><MessageSquareText className="size-4" /></span>}
         <Input
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder={t('today:assistant.placeholder')}
+          placeholder={placeholder ?? t('today:assistant.placeholder')}
           aria-label={t('today:assistant.label')}
-          className="h-9 flex-1 bg-card text-prompt"
+          className={cn("h-9 flex-1 text-prompt", bare ? "border-0 bg-transparent shadow-none focus-visible:ring-0" : "bg-card")}
           data-testid="today-ai-input"
         />
         <VoiceButton size="icon-sm" onText={(heard, final) => { setText(heard); if (final) void run(heard) }} />
-        <Button type="submit" size="sm" variant="ai" disabled={!text.trim() || busy} aria-label={t('today:assistant.run')}>
+        <Button type="submit" size="sm" variant={bare ? "default" : "ai"} disabled={!text.trim() || busy} aria-label={t('today:assistant.run')}>
           {busy ? <Loader2 className="animate-spin" /> : <ArrowUp />}
           <span className="hidden sm:inline">{t('today:assistant.run')}</span>
         </Button>
       </form>
-      {!plan && (
-        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+      {!plan && tiles && (
+        <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2" aria-label={t('today:assistant.try')}>
+          {suggestions.map((s) => {
+            const Icon = s.icon ?? Sparkles
+            return (
+              <li key={s.command} className="min-w-0">
+                <button
+                  type="button" onClick={() => void run(s.command)} disabled={busy}
+                  className="group flex w-full items-center gap-3 rounded-xl border bg-card px-3 py-2.5 text-left text-sm font-medium transition-colors duration-(--dur-fast) hover:border-primary hover:bg-primary-soft/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-60"
+                >
+                  <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary"><Icon className="size-4" /></span>
+                  <span className="min-w-0 flex-1 truncate">{s.label}</span>
+                  <ArrowRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" aria-hidden="true" />
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      {!plan && !tiles && (
+        <div className={cn("flex flex-wrap items-center gap-1.5", bare ? "mt-3" : "mt-2")}>
           <span className="text-meta text-muted-foreground">{t('today:assistant.try')}</span>
           {suggestions.map((s) => (
             <Chip key={s.command} tone="ai" size="sm" onClick={() => void run(s.command)} disabled={busy}>{s.label}</Chip>

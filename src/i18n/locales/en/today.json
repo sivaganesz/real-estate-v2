@@ -85,7 +85,8 @@
       "new": "New leads",
       "visits": "Visits",
       "followUps": "Follow-ups",
-      "leads": "Re-engage"
+      "leads": "Re-engage",
+      "done": "Done"
     },
     "rank": "Priority {{n}}",
     "score": "Lead score",
@@ -95,7 +96,9 @@
     "emptyTasks": "Plan follow-ups",
     "filteredEmpty": "Nothing in this group right now",
     "showAll": "Show all {{count}}",
-    "showLess": "Show fewer"
+    "showLess": "Show fewer",
+    "doneEmpty": "Nothing finished yet today. Ticked tasks and recorded visits show here.",
+    "doneAt": "Done {{time}}"
   },
   "reason": {
     "slaBreached": "Not called yet: {{age}} since the enquiry",
@@ -141,7 +144,9 @@
     "done": "Done",
     "open": "Open",
     "openLead": "Open lead",
-    "openAppointment": "Open appointment"
+    "openAppointment": "Open appointment",
+    "more": "Quick actions",
+    "record": "Record"
   },
   "log": {
     "title": "What happened with {{name}}?",
@@ -484,5 +489,147 @@
     "stalled_other": "{{count}} deals are stalled, worth {{value}}.",
     "inventory_one": "{{count}} unsold unit in {{locality}}.",
     "inventory_other": "{{count}} unsold units are piling up in {{locality}}."
+  },
+  "v2": {
+    "role": {
+      "executive": "Sales Executive",
+      "manager": "Manager View",
+      "admin": "Admin View"
+    },
+    "hero": {
+      "newLead": "New lead",
+      "planDay": "Plan my day",
+      "briefMe": "Brief me",
+      "settings": "Settings"
+    },
+    "kind": {
+      "uncalledNew": "New lead",
+      "visitSoon": "Visit soon",
+      "overdueTask": "Overdue follow-up",
+      "visitOutcome": "Visit outcome",
+      "postVisitCall": "Post-visit call",
+      "hotNoContact": "Hot, no contact",
+      "stale": "Going cold",
+      "dueToday": "Due today"
+    },
+    "yourDay": {
+      "title": "Your day",
+      "overdue_one": "{{count}} overdue",
+      "overdue_other": "{{count}} overdue",
+      "done_one": "of {{count}} priority done",
+      "done_other": "of {{count}} priorities done",
+      "progress": "{{done}} of {{total}} done",
+      "startHere": "Start here",
+      "allClear": "Nothing urgent is waiting. Open the pipeline to move a deal on.",
+      "caughtUp": "All caught up",
+      "nextAppt": "Next: {{type}} at {{time}}",
+      "openAppt": "Open the appointment",
+      "workLead_one": "Call next: {{count}} matching property",
+      "workLead_other": "Call next: {{count}} matching properties",
+      "workLeadNoMatch": "Call next: your best lead",
+      "openPipeline": "Open the pipeline"
+    },
+    "command": {
+      "execTitle": "Quick command & AI assistant",
+      "execBody": "Log a call outcome, reschedule a follow-up, or ask about your monthly target in plain language.",
+      "mgrTitle": "Manager AI command & routing",
+      "mgrBody": "Auto-assign new leads by workload or rules, reassign leads from executives on leave, or ask about stalled deals.",
+      "adminTitle": "Admin AI command & live insights",
+      "adminBody": "Ask for business numbers, find duplicate leads, check unsold inventory, or route leads in bulk.",
+      "mgrPlaceholder": "e.g. Auto-assign the new leads · Who is overloaded today?",
+      "adminPlaceholder": "e.g. Business summary for today · Find duplicate leads · Most unsold inventory",
+      "suggested": "Suggested now:"
+    },
+    "pipeline": {
+      "eyebrow": "My pipeline",
+      "board": "Open board",
+      "open_one": "open lead",
+      "open_other": "open leads",
+      "hot_one": "{{count}} hot",
+      "hot_other": "{{count}} hot"
+    },
+    "spotlight": {
+      "eyebrow": "Spotlight",
+      "none": "No open lead with requirements yet.",
+      "call": "Call",
+      "message": "WhatsApp",
+      "prev": "Previous lead",
+      "nextLead": "Next lead",
+      "pos": "{{i}} / {{n}}",
+      "noMatch": "No matching property yet",
+      "best": "Best: {{title}} · {{score}}%",
+      "req": {
+        "type": "Looking for",
+        "budget": "Budget",
+        "location": "Location",
+        "possession": "Possession"
+      },
+      "readiness": "{{score}}% ready",
+      "readinessTip": "Readiness {{score}} / 100"
+    },
+    "teamDay": {
+      "title": "Team follow-ups today",
+      "done_one": "of {{count}} done across the team",
+      "done_other": "of {{count}} done across the team",
+      "allClear": "No one is behind on follow-ups right now.",
+      "checkIn": "Check in with {{name}}",
+      "checkInCta": "Check in",
+      "breaches_one": "{{count}} SLA breach",
+      "breaches_other": "{{count}} SLA breaches",
+      "open_one": "{{count}} open",
+      "open_other": "{{count}} open"
+    },
+    "target": {
+      "eyebrow": "Team target · this month",
+      "report": "Team report",
+      "latest": "Latest bookings",
+      "noBookings": "No bookings yet."
+    },
+    "funnel": {
+      "eyebrow": "Funnel · stages reached",
+      "report": "Pipeline report",
+      "weakest": "Weakest step: {{from}} → {{to}} ({{pct}}% drop off)"
+    },
+    "pace": {
+      "eyebrow": "Inventory · selling pace",
+      "properties": "Properties",
+      "perMonth": "{{n}} a month",
+      "noSales": "No sales in 90 days",
+      "units": "{{sold}} of {{units}} sold or booked · {{available}} available",
+      "sources": "Top sources:"
+    },
+    "admin": {
+      "conv": "conv.",
+      "inventory": "Inventory & selling pace",
+      "inventorySub": "{{total}} listings · {{available}} available",
+      "drafts_one": "{{count}} draft listing is not published yet, so no buyer can see it.",
+      "drafts_other": "{{count}} draft listings are not published yet, so no buyer can see them.",
+      "review": "Review",
+      "soldOf": "{{sold}} of {{units}} sold or booked",
+      "changes": "Latest system changes",
+      "log": "Activity log",
+      "noChanges": "No user or settings changes yet.",
+      "system": "Automation",
+      "stock": "Stock for sale",
+      "units_one": "{{count}} unit",
+      "units_other": "{{count}} units",
+      "bookedMonth": "Booked this month",
+      "bookings_one": "{{count}} booking",
+      "bookings_other": "{{count}} bookings",
+      "noBookings": "No bookings yet",
+      "vsYesterday": "vs yest.",
+      "vsLastMonth": "vs last mo.",
+      "people": "People active",
+      "peopleSplit": "{{admin}} admin · {{manager}} mgr · {{exec}} exec"
+    },
+    "clients": {
+      "eyebrow": "Assigned client motion",
+      "all": "View all",
+      "none": "No client is assigned to you yet. Clients appear here once you book a lead.",
+      "updatedToday": "Updated today",
+      "idle_one": "No update for {{count}} day",
+      "idle_other": "No update for {{count}} days",
+      "moved": "{{name}} moved to {{status}}"
+    }
   }
 }

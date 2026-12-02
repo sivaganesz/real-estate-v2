@@ -1,6 +1,7 @@
 /**
  * The ranked priority list (ROLE_RESEARCH §5.1): every row answers "why this, now?" with a reason chip, a due time and
- * one-click actions (Call, WhatsApp, Log outcome, Reschedule, Done, Open). Each action writes through a service, the
+ * one-click actions: the main one (Call, or Record outcome after a visit), a strip of quick tools (WhatsApp, Log outcome,
+ * Reschedule, Open) and a round Done. Each action writes through a service, the
  * list is derived from the store, so the row leaves or moves the moment the work is done: an inbox to zero.
  */
 import { useState } from 'react'
@@ -15,7 +16,6 @@ import { EmptyTasks } from '@/components/illustrations'
 import { EmptyState } from '@/components/shared/empty-state'
 import { FilteredEmpty } from '@/components/shared/filtered-empty'
 import { IconTile } from '@/components/shared/icon-tile'
-import { ScoreRing } from '@/components/shared/progress-ring'
 import { Segmented } from '@/components/shared/segmented'
 import { SectionCard } from '@/components/shared/section-card'
 import { Button } from '@/components/ui/button'
@@ -30,6 +30,7 @@ import { cn } from '@/lib/utils'
 import { telLink, waLink } from '@/lib/whatsapp'
 import type { TodayItem, TodayKind } from '@/services/queries/today'
 import { dueState, filterCounts, filterItems, itemKey, PRIORITY_FILTERS, reasonParams, splitMins, type PriorityFilter } from '../lib/slots'
+import type { DoneItem } from '../lib/exec-summary'
 import { LogOutcome } from './log-outcome'
 import { RescheduleMenu } from './reschedule-menu'
 import { useTodayActions } from './use-today-actions'
@@ -46,12 +47,12 @@ const KIND: Record<TodayKind, { icon: LucideIcon; tone: Tone }> = {
 }
 const PAGE = 8
 
-export function PriorityList({ items, db, scores, now }: { items: TodayItem[]; db: DB; scores: Map<string, LeadScore>; now: Date }) {
+export function PriorityList({ items, done, db, scores, now }: { items: TodayItem[]; done?: DoneItem[]; db: DB; scores: Map<string, LeadScore>; now: Date }) {
   const { t } = useTranslation('today')
-  const [filter, setFilter] = useState<PriorityFilter>('all')
+  const [filter, setFilter] = useState<PriorityFilter | 'done'>('all')
   const [all, setAll] = useState(false)
   const counts = filterCounts(items)
-  const shown = filterItems(items, filter)
+  const shown = filter === 'done' ? [] : filterItems(items, filter)
   const visibleItems = all ? shown : shown.slice(0, PAGE)
   return (
     <SectionCard
@@ -64,9 +65,14 @@ export function PriorityList({ items, db, scores, now }: { items: TodayItem[]; d
     >
       <Segmented
         variant="tabs" label={t('priority.filter')} value={filter} onChange={(v) => { setFilter(v); setAll(false) }}
-        segments={PRIORITY_FILTERS.filter((f) => f === 'all' || counts[f] > 0 || f === filter).map((f) => ({ value: f, label: t(`priority.filters.${f}`), count: counts[f] }))}
+        segments={[
+          ...PRIORITY_FILTERS.map((f) => ({ value: f as PriorityFilter | 'done', label: t(`priority.filters.${f}`), count: counts[f] })),
+          ...(done ? [{ value: 'done' as const, label: t('priority.filters.done'), count: done.length }] : []),
+        ]}
       />
-      {items.length === 0 ? (
+      {filter === 'done' ? (
+        <DoneList items={done ?? []} db={db} />
+      ) : items.length === 0 ? (
         <EmptyState
           illustration={EmptyTasks} compact title={t('priority.emptyTitle')} body={t('priority.emptyBody')}
           primary={<Button asChild size="sm"><Link to={paths.leads()}>{t('priority.emptyLeads')}</Link></Button>}
@@ -87,6 +93,32 @@ export function PriorityList({ items, db, scores, now }: { items: TodayItem[]; d
         </Button>
       )}
     </SectionCard>
+  )
+}
+
+/** What was finished today, latest first: the task or visit, the lead, and when. */
+function DoneList({ items, db }: { items: DoneItem[]; db: DB }) {
+  const { t, i18n } = useTranslation(['today', 'catalogue'])
+  if (items.length === 0) return <p className="rounded-lg bg-muted/50 px-3 py-6 text-center text-sm text-muted-foreground" data-testid="done-empty">{t('today:priority.doneEmpty')}</p>
+  return (
+    <ol className="flex flex-col divide-y divide-border/70" aria-label={t('today:priority.filters.done')} data-testid="done-list">
+      {items.map((d) => {
+        const leadId = d.kind === 'task' ? d.task.leadId : d.appointment.leadId
+        const lead = leadId ? db.leads.find((l) => l.id === leadId) : undefined
+        const title = d.kind === 'task' ? d.task.title : t(`catalogue:appointmentType.${d.appointment.type}`)
+        const to = d.kind === 'appointment' ? paths.appointment(d.appointment.id) : lead ? paths.lead(lead.id) : paths.tasks()
+        return (
+          <li key={d.kind === 'task' ? d.task.id : d.appointment.id} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0" data-testid="done-item">
+            <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-full bg-success-soft text-success"><Check className="size-4" /></span>
+            <div className="min-w-0 flex-1">
+              <Link to={to} className="block truncate text-sm font-semibold hover:underline">{lead?.name ?? title}</Link>
+              <p className="truncate text-meta text-muted-foreground line-through decoration-muted-foreground/40">{title}</p>
+            </div>
+            <span className="shrink-0 text-meta font-medium text-success tabular-nums">{t('today:priority.doneAt', { time: fmtTime(d.at, i18n.language) })}</span>
+          </li>
+        )
+      })}
+    </ol>
   )
 }
 
@@ -137,36 +169,49 @@ function PriorityRow({ item, index, stagger, lead, score, now, db }: { item: Tod
                 {t(`catalogue:temperature.${temp}`)}
               </span>
             )}
+            {score && (
+              <span
+                className={cn('rounded-full px-1.5 text-micro leading-4 font-semibold tabular-nums', score.score >= 75 ? 'bg-success-soft text-success' : score.score >= 50 ? 'bg-warning-soft text-warning' : 'bg-muted text-muted-foreground')}
+                title={t('today:priority.score')} aria-label={`${t('today:priority.score')} ${score.score}`} data-testid="priority-score"
+              >{score.score}</span>
+            )}
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-1.5">
             <span className={cn('inline-flex min-h-5 items-center rounded-full px-2 py-0.5 text-meta leading-tight font-medium', TONE[item.overdue ? 'danger' : k.tone].soft, TONE[item.overdue ? 'danger' : k.tone].text)} data-testid="reason-chip">{reason}</span>
-            {/* below sm the due time sits with the reason, so the name keeps the full row width */}
             {dueText && (
-              <span className={cn('text-meta font-medium tabular-nums @3xl:hidden', due.state === 'overdue' ? 'text-danger' : due.state === 'soon' ? 'text-warning' : 'text-muted-foreground')}>{dueText}</span>
+              <span className={cn('text-meta font-medium tabular-nums', due.state === 'overdue' ? 'text-danger' : due.state === 'soon' ? 'text-warning' : 'text-muted-foreground')} data-testid="priority-due">{dueText}</span>
             )}
             {item.params.title && item.ref.kind === 'task' && <span className="min-w-0 truncate text-meta text-muted-foreground @max-3xl:basis-full">{String(item.params.title)}</span>}
           </div>
         </div>
-        {score && <span className="shrink-0 @3xl:hidden"><ScoreRing score={score.score} size={34} label={t('today:priority.score')} /></span>}
       </div>
-      <div className="flex items-center justify-end gap-2 pl-8 @3xl:justify-end @3xl:pl-0">
-        {dueText && (
-          <span className={cn('hidden w-36 shrink-0 text-right text-meta leading-tight font-medium tabular-nums @3xl:inline', due.state === 'overdue' ? 'text-danger' : due.state === 'soon' ? 'text-warning' : 'text-muted-foreground')}>{dueText}</span>
-        )}
-        {score && <span className="hidden @3xl:inline-flex"><ScoreRing score={score.score} size={30} label={t('today:priority.score')} /></span>}
-        <div className="flex flex-wrap items-center justify-end gap-0.5">
-          {has('recordOutcome') && appt && (
-            <Button asChild size="sm" variant="secondary" className="h-8">
-              <Link to={paths.appointment(appt.id)} data-testid="today-record-outcome"><ClipboardPen /> <span className="hidden @md:inline">{t('today:appointments.recordOutcome')}</span></Link>
-            </Button>
-          )}
-          {has('call') && lead?.phone && (
+      <div className="flex items-center justify-end gap-2 pl-8 @3xl:shrink-0 @3xl:pl-0">
+        {/* the one thing to do now */}
+        <span className="flex justify-end @3xl:w-[8.5rem] @3xl:shrink-0">
+        {has('recordOutcome') && appt ? (
+          <Button asChild size="sm" className="h-8 rounded-full px-3">
+            <Link to={paths.appointment(appt.id)} title={t('today:appointments.recordOutcome')} aria-label={t('today:appointments.recordOutcome')} data-testid="today-record-outcome"><ClipboardPen /><span className="hidden @md:inline">{t('today:actions.record')}</span></Link>
+          </Button>
+        ) : has('call') && lead?.phone ? (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button asChild size="sm" className="h-8 rounded-full px-3">
+                <a href={telLink(lead.phone)} onClick={() => { if (mayEditLead && has('logOutcome')) window.setTimeout(() => setLogOpen(true), 300) }} data-testid="today-call">
+                  <Phone /><span className="hidden @md:inline">{t('today:actions.call')}</span>
+                </a>
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>{t('today:actions.callTip', { name: lead.name })}</TooltipContent>
+          </Tooltip>
+        ) : null}
+        </span>
+        {/* the quick tools, in one strip */}
+        <div className="grid grid-cols-[repeat(4,2rem)] items-center rounded-full border bg-muted/40 p-0.5 [&_[data-slot=button]]:rounded-full" role="group" aria-label={t('today:actions.more')}>
+          {has('recordOutcome') && appt && has('call') && lead?.phone && (
             <Tooltip>
               <TooltipTrigger asChild>
-                <Button asChild size="sm" variant="secondary" className="h-8">
-                  <a href={telLink(lead.phone)} onClick={() => { if (mayEditLead && has('logOutcome')) window.setTimeout(() => setLogOpen(true), 300) }} data-testid="today-call">
-                    <Phone /> <span className="hidden @md:inline">{t('today:actions.call')}</span>
-                  </a>
+                <Button asChild size="icon-sm" variant="ghost" className="col-start-2 row-start-1 justify-self-center">
+                  <a href={telLink(lead.phone)} aria-label={t('today:actions.call')} data-testid="today-call"><Phone /></a>
                 </Button>
               </TooltipTrigger>
               <TooltipContent>{t('today:actions.callTip', { name: lead.name })}</TooltipContent>
@@ -175,7 +220,7 @@ function PriorityRow({ item, index, stagger, lead, score, now, db }: { item: Tod
           {has('whatsapp') && lead?.phone && (
             <Tooltip>
               <TooltipTrigger asChild>
-                <Button asChild size="icon-sm" variant="ghost" className="text-success hover:bg-success-soft hover:text-success">
+                <Button asChild size="icon-sm" variant="ghost" className="col-start-1 row-start-1 justify-self-center text-success hover:bg-success-soft hover:text-success">
                   <a href={waLink(lead.phone, msg)} target="_blank" rel="noopener noreferrer" aria-label={t('today:actions.whatsapp')} onClick={() => { if (mayEditLead) act.whatsappSent(lead.id, msg) }} data-testid="today-wa">
                     <MessageCircle />
                   </a>
@@ -185,22 +230,15 @@ function PriorityRow({ item, index, stagger, lead, score, now, db }: { item: Tod
             </Tooltip>
           )}
           {has('logOutcome') && mayEditLead && (
-            <LogOutcome iconOnly name={name} now={now} open={logOpen} onOpenChange={setLogOpen} onSave={(o) => act.logOutcome(item, o)} />
+            <span className="col-start-2 row-start-1 flex justify-center"><LogOutcome iconOnly name={name} now={now} open={logOpen} onOpenChange={setLogOpen} onSave={(o) => act.logOutcome(item, o)} /></span>
           )}
           {has('reschedule') && (
-            <RescheduleMenu iconOnly now={now} current={item.dueAt} disabled={!mayTask} disabledReason={deniedTip} onPick={(at) => act.reschedule(item, at)} />
-          )}
-          {has('done') && (
-            mayTask ? (
-              <Button size="sm" variant="ghost" onClick={() => act.done(item)} data-testid="today-done" className="text-success hover:bg-success-soft hover:text-success">
-                <Check /> <span className="hidden @md:inline">{t('today:actions.done')}</span>
-              </Button>
-            ) : null
+            <span className="col-start-3 row-start-1 flex justify-center"><RescheduleMenu iconOnly now={now} current={item.dueAt} disabled={!mayTask} disabledReason={deniedTip} onPick={(at) => act.reschedule(item, at)} /></span>
           )}
           {(has('openLead') || has('openAppointment')) && (
             <Tooltip>
               <TooltipTrigger asChild>
-                <Button asChild size="icon-sm" variant="ghost">
+                <Button asChild size="icon-sm" variant="ghost" className="col-start-4 row-start-1 justify-self-center">
                   <Link to={appt ? paths.appointment(appt.id) : lead ? paths.lead(lead.id) : paths.tasks()} aria-label={t('today:actions.open')}><ArrowUpRight /></Link>
                 </Button>
               </TooltipTrigger>
@@ -208,6 +246,19 @@ function PriorityRow({ item, index, stagger, lead, score, now, db }: { item: Tod
             </Tooltip>
           )}
         </div>
+        {/* done: one round tick */}
+        {/* keeps the Done column even when a row has none, so rows line up */}
+        {!(has('done') && mayTask) && <span aria-hidden="true" className="size-8 shrink-0" />}
+        {has('done') && mayTask && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button size="icon-sm" variant="outline" onClick={() => act.done(item)} aria-label={t('today:actions.done')} data-testid="today-done" className="size-8 rounded-full border-success/40 text-success hover:bg-success hover:text-success-foreground">
+                <Check />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>{t('today:actions.done')}</TooltipContent>
+          </Tooltip>
+        )}
       </div>
     </li>
   )

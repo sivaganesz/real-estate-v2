@@ -1,27 +1,27 @@
 /**
- * Sales Manager Today (master prompt §6, ROLE_RESEARCH §5.2): the unassigned queue with the AI-suggested executive,
- * per-row assign and Auto-assign all; the team board; needs-attention items (escalations, missed post-visit calls,
- * high-value leads untouched, the on-leave reassign proposal); stalled and negotiation deals; overdue follow-ups by
- * executive; today's team visits coloured by executive; and the team target gauges with the funnel.
+ * Sales Manager Today (owner's design; master prompt §6, ROLE_RESEARCH §5.2). The deep teal greeting hero (brief,
+ * New lead / Brief me, four headline tiles) beside "Team follow-ups today" (done across the team, and who to check in
+ * with); the manager AI command card; then two columns — the unassigned queue with AI-suggested owners, needs your
+ * attention, deals to push in 7; the team board, overdue by executive, today's team visits and the insights assistant
+ * in 5 — and a bottom row: team target with the latest bookings, the funnel, and the selling pace by city.
  */
 import { useMemo, useState, type ReactNode } from 'react'
 import {
-  AlarmClock, AlertTriangle, ArrowUpRight, Building2, ChevronDown, Crown, Hand, Handshake, Inbox, PhoneMissed, Shuffle,
-  Sparkles, UserMinus, Users, Wand2,
+  AlarmClock, AlertTriangle, ArrowUpRight, ChevronDown, Crown, Hand, Handshake, Inbox, PhoneMissed, Shuffle,
+  Sparkles, UserMinus, UserPlus, Users, Wand2,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { paths } from '@/app/paths'
 import { AISuggestionChip } from '@/components/ai/ai-suggestion-chip'
+import { askAssistant } from '@/components/ai/chat-store'
 import { DemoAIBadge } from '@/components/ai/demo-ai-badge'
 import { AssignDialog } from '@/components/domain/assign-dialog'
 import { EmptyLeads, EmptyPipeline, EmptyTasks } from '@/components/illustrations'
 import { DotBadge, ToneBadge } from '@/components/shared/badges'
-import { FunnelChart } from '@/components/shared/charts/funnel-chart'
 import { ConfirmDialog } from '@/components/shared/confirm-dialog'
 import { EmptyState } from '@/components/shared/empty-state'
-import { Gauge } from '@/components/shared/gauge'
 import { IconTile } from '@/components/shared/icon-tile'
 import { SectionCard } from '@/components/shared/section-card'
 import { Segmented } from '@/components/shared/segmented'
@@ -42,7 +42,10 @@ import { greetingKey, managerBrief } from '../lib/brief'
 import { splitMins } from '../lib/slots'
 import { AIQuickCommand } from './ai-quick-command'
 import { AppointmentsTimeline } from './appointments-timeline'
-import { TodayHero } from './today-hero'
+import { teamFollowUpsToday } from '../lib/manager-summary'
+import { FunnelCard, SellingPaceCard, TeamTargetCard } from './manager-summary-cards'
+import { HeroButton, HeroPill, SegmentBar, TodayCommandCard, TodayHeroCard, TodaySidePanel } from './today-layout'
+import { visible } from '@/services/queries/visibility'
 import { useToday } from './use-today'
 import { STICKY_COLUMN, useStickyColumn } from '@/hooks/use-sticky-column'
 import { ModuleAssistant } from '@/components/ai/module-assistant'
@@ -61,6 +64,11 @@ export function ManagerView() {
   })
   const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   const leave = data.attention.onLeave[0]
+  const leads = useMemo(() => visible.leads(db, user), [db, user])
+  const follow = useMemo(() => teamFollowUpsToday(db.tasks, data.team.map((r) => r.user.id), now), [db.tasks, data.team, now])
+  // who to check in with: the executives with the most overdue work (then SLA breaches), people on leave excluded
+  const checkIns = data.team.filter((r) => r.user.status === 'active' && r.user.availability !== 'onLeave' && (r.overdue > 0 || r.slaBreaches > 0))
+    .sort((a, b) => b.overdue - a.overdue || b.slaBreaches - a.slaBreaches).slice(0, 2)
   const suggestions = [
     { label: t('assistant.chips.assign'), command: 'Auto-assign the new leads' },
     { label: t('assistant.chips.overloaded'), command: 'Who is overloaded today?' },
@@ -69,29 +77,65 @@ export function ManagerView() {
   ]
   return (
     <div className="flex flex-col gap-6" data-testid="today-manager">
-      <TodayHero
-        now={now} name={firstName(user.name)} greeting={greetingKey(now)}
-        brief={brief.map((p, i) => <span key={p.key}>{i > 0 && ' '}{t(p.key, p.params)}</span>)}
-        chips={<>
-          {data.unassigned.length > 0 && <AISuggestionChip onClick={() => setAutoOpen(true)}>{t('manager.chips.autoAssign', { count: data.unassigned.length })}</AISuggestionChip>}
-          {leave && <AISuggestionChip onClick={() => scrollTo('today-attention')}>{t('manager.chips.reassign', { name: firstName(leave.user.name), count: leave.openLeads })}</AISuggestionChip>}
-          {data.stalled.length > 0 && <AISuggestionChip onClick={() => scrollTo('today-deals')}>{t('manager.chips.stalled', { count: data.stalled.length })}</AISuggestionChip>}
-        </>}
-        stats={[
-          { key: 'unassigned', label: t('manager.stats.unassigned'), value: data.unassigned.length, icon: Inbox, tone: data.unassigned.length ? 'danger' : 'neutral', onClick: () => scrollTo('today-queue'), testId: 'hero-unassigned' },
-          { key: 'overdue', label: t('manager.stats.overdue'), value: data.overdueTasks.length, icon: AlarmClock, tone: data.overdueTasks.length ? 'warning' : 'neutral', onClick: () => scrollTo('today-overdue') },
-          { key: 'visits', label: t('manager.stats.visits'), value: data.visits.length, icon: Building2, tone: 'info', onClick: () => scrollTo('today-team-visits') },
-          { key: 'calls', label: t('manager.stats.calls'), value: data.teamToday.calls, icon: Users, tone: 'primary' },
-        ]}
-        assistant={<AIQuickCommand suggestions={suggestions} />}
-      />
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <TodayHeroCard
+          className="lg:col-span-7"
+          now={now} role={t('v2.role.manager')} greeting={t(`greeting.${greetingKey(now)}`, { name: firstName(user.name) })}
+          brief={brief.map((p, i) => <span key={p.key}>{i > 0 && ' '}{t(p.key, p.params)}</span>)}
+          actions={<>
+            <HeroButton icon={UserPlus} to={`${paths.leads()}?add=1`} testId="today-new-lead">{t('v2.hero.newLead')}</HeroButton>
+            <HeroButton icon={Sparkles} accent onClick={() => askAssistant('Summarise team performance this week')} testId="today-brief-me">{t('v2.hero.briefMe')}</HeroButton>
+          </>}
+          tiles={[
+            { key: 'unassigned', label: t('manager.stats.unassigned'), value: data.unassigned.length, tone: data.unassigned.length ? 'danger' : undefined, onClick: () => scrollTo('today-queue'), testId: 'hero-unassigned' },
+            { key: 'overdue', label: t('manager.stats.overdue'), value: data.overdueTasks.length, tone: data.overdueTasks.length ? 'danger' : undefined, onClick: () => scrollTo('today-overdue') },
+            { key: 'visits', label: t('manager.stats.visits'), value: data.visits.length, onClick: () => scrollTo('today-team-visits') },
+            { key: 'calls', label: t('manager.stats.calls'), value: data.teamToday.calls, tone: 'accent' },
+          ]}
+        />
+        <TodaySidePanel
+          className="lg:col-span-5" testId="today-team-followups" eyebrow={t('v2.teamDay.title')}
+          badge={data.overdueTasks.length > 0 ? <HeroPill>{t('v2.yourDay.overdue', { count: data.overdueTasks.length })}</HeroPill> : undefined}
+        >
+          <p className="flex items-baseline gap-2">
+            <span className="text-5xl leading-none font-[650] tabular-nums">{follow.done}</span>
+            <span className="text-sm text-hero-muted">{t('v2.teamDay.done', { count: follow.total })}</span>
+          </p>
+          <SegmentBar done={follow.done} total={follow.total} label={t('v2.yourDay.progress', { done: follow.done, total: follow.total })} />
+          <ul className="mt-auto flex flex-col gap-2">
+            {checkIns.length === 0 && <li className="rounded-xl bg-hero-raised p-4 text-sm text-hero-muted">{t('v2.teamDay.allClear')}</li>}
+            {checkIns.map((r) => (
+              <li key={r.user.id} className="flex items-center gap-3 rounded-xl bg-hero-raised px-4 py-3">
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-semibold">{t('v2.teamDay.checkIn', { name: r.user.name })}</span>
+                  <span className="block truncate text-meta text-hero-muted">
+                    {[t('v2.yourDay.overdue', { count: r.overdue }), r.slaBreaches ? t('v2.teamDay.breaches', { count: r.slaBreaches }) : '', t('v2.teamDay.open', { count: r.openLeads })].filter(Boolean).join(' · ')}
+                  </span>
+                </span>
+                <Link to={paths.teamMember(r.user.id)} className="shrink-0 rounded-md bg-hero-accent px-3 py-1.5 text-meta font-semibold text-hero-accent-foreground hover:bg-hero-accent/90 focus-visible:ring-2 focus-visible:ring-hero-accent focus-visible:ring-offset-2 focus-visible:ring-offset-hero focus-visible:outline-none">{t('v2.teamDay.checkInCta')}</Link>
+              </li>
+            ))}
+          </ul>
+        </TodaySidePanel>
+      </div>
+      <TodayCommandCard
+        title={t('v2.command.mgrTitle')} body={t('v2.command.mgrBody')}
+        footer={(data.unassigned.length > 0 || leave || data.stalled.length > 0) && (
+          <div className="flex flex-wrap items-center gap-2 border-t pt-4" aria-label={t('v2.command.suggested')}>
+            <span className="text-meta text-muted-foreground">{t('v2.command.suggested')}</span>
+            {data.unassigned.length > 0 && <AISuggestionChip onClick={() => setAutoOpen(true)}>{t('manager.chips.autoAssign', { count: data.unassigned.length })}</AISuggestionChip>}
+            {leave && <AISuggestionChip onClick={() => scrollTo('today-attention')}>{t('manager.chips.reassign', { name: firstName(leave.user.name), count: leave.openLeads })}</AISuggestionChip>}
+            {data.stalled.length > 0 && <AISuggestionChip onClick={() => scrollTo('today-deals')}>{t('manager.chips.stalled', { count: data.stalled.length })}</AISuggestionChip>}
+          </div>
+        )}
+      >
+        <AIQuickCommand bare suggestions={suggestions} placeholder={t('v2.command.mgrPlaceholder')} />
+      </TodayCommandCard>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
         <div ref={colLeft.ref} style={colLeft.style} className={cn('flex min-w-0 flex-col gap-6 lg:col-span-7', STICKY_COLUMN.lg)}>
           <UnassignedQueue data={data} db={db} onAutoAll={() => setAutoOpen(true)} />
           <AttentionCard data={data} db={db} now={now} />
           <DealsCard data={data} db={db} now={now} />
-          {/* Team target sits under Deals so the left column is not left short beside the long right column */}
-          <TeamTargets data={data} />
         </div>
         <div ref={colRight.ref} style={colRight.style} className={cn('flex min-w-0 flex-col gap-6 lg:col-span-5', STICKY_COLUMN.lg)}>
           <TeamBoard data={data} db={db} />
@@ -99,10 +143,14 @@ export function ManagerView() {
           <div id="today-team-visits" className="scroll-mt-24">
             <AppointmentsTimeline appointments={data.visits} db={db} now={now} ownerColor={ownerColor} canPlan={false} title={t('manager.visits.title')} description={t('manager.visits.subtitle', { count: data.visits.length })} />
           </div>
+          <ModuleAssistant module="insights" scope="team" />
         </div>
       </div>
-      {/* the insights assistant always comes last on Today, after the day's work */}
-      <ModuleAssistant module="insights" scope="team" />
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
+        <TeamTargetCard data={data} leads={leads} db={db} />
+        <FunnelCard data={data} />
+        <SellingPaceCard db={db} leads={leads} now={now} />
+      </div>
       <AutoAssignConfirm open={autoOpen} onOpenChange={setAutoOpen} ids={data.unassigned.map((u) => u.lead.id)} db={db} />
     </div>
   )
@@ -462,31 +510,6 @@ function OverdueByExec({ data, db }: { data: ManagerToday; db: DB }) {
           })}
         </ul>
       )}
-    </SectionCard>
-  )
-}
-
-/* ---------- team targets and funnel ---------- */
-
-function TeamTargets({ data }: { data: ManagerToday }) {
-  const { t } = useTranslation('today')
-  const navigate = useNavigate()
-  const b = data.targets.bookings
-  const r = data.targets.revenue
-  return (
-    <SectionCard title={t('manager.targets.title')} description={t('manager.targets.subtitle')} data-testid="team-targets">
-      <div className="grid grid-cols-2 place-items-center gap-2">
-        <Gauge value={b.done} max={b.target} size={140} label={t('manager.targets.bookings')} valueLabel={`${b.done}/${b.target}`} caption={t('manager.targets.bookings')} />
-        <Gauge value={r.done} max={r.target} size={140} label={t('manager.targets.revenue')} valueLabel={inrShort(r.done)} caption={t('manager.targets.revenueOf', { target: inrShort(r.target) })} />
-      </div>
-      <div className="mt-4 border-t pt-4">
-        <p className="mb-2 text-meta font-medium text-muted-foreground">{t('manager.targets.funnel')}</p>
-        <FunnelChart
-          label={t('manager.targets.funnel')}
-          steps={data.funnel.filter((f) => f.stage !== 'converted').map((f, i, all) => ({ stage: f.stage, count: f.reached, dropOffPct: i > 0 ? all[i - 1].dropOffPct : undefined }))}
-          onStageClick={(stage) => navigate(paths.pipeline({ stage }))}
-        />
-      </div>
     </SectionCard>
   )
 }

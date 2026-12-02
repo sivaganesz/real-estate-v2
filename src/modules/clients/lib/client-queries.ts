@@ -3,9 +3,9 @@
  * Registered → Converted (or Cancelled), the documents checklist and simple list filters. Pure: no React, no store.
  */
 import type { Client, ID, Lead, Property } from '@/domain/types'
+import { CLIENT_FLOW, type ClientStatus } from '@/lib/client-journey'
 
-export type ClientStatus = Client['status']
-export const CLIENT_FLOW: ClientStatus[] = ['booked', 'agreement', 'loanProcessing', 'registered', 'converted']
+export { CLIENT_FLOW, clientTodos, docsProgress, flowStep, listedClients, nextStatus, type ClientStatus, type ClientTodo } from '@/lib/client-journey'
 export const CLIENT_STATUSES: ClientStatus[] = [...CLIENT_FLOW, 'cancelled']
 export const LOAN_STATUSES: NonNullable<Client['loan']>['status'][] = ['notApplied', 'applied', 'sanctioned', 'disbursed']
 export const DOC_STATUSES: Client['documents'][number]['status'][] = ['pending', 'received', 'verified']
@@ -18,47 +18,8 @@ export const DOC_KEY: Record<string, string> = {
   'Loan sanction letter': 'loanSanction', 'Bank statements (6 months)': 'bankStatements',
 }
 
-/** Position in the journey (0–4), or -1 when cancelled. */
-export const flowStep = (s: ClientStatus) => CLIENT_FLOW.indexOf(s)
-
-/** The next step a user can move the client to (none at the end or when cancelled). */
-/**
- * The clients the Clients page lists: those whose booked property is in our inventory. A client with no property
- * (a sale recorded without one) keeps its record, lead and history; it is just not listed here.
- */
-export function listedClients<C extends Pick<Client, 'propertyId'>>(clients: C[], properties: Pick<Property, 'id'>[]): C[] {
-  const ids = new Set(properties.map((p) => p.id))
-  return clients.filter((c) => !!c.propertyId && ids.has(c.propertyId))
-}
-
-export function nextStatus(s: ClientStatus): ClientStatus | undefined {
-  const i = flowStep(s)
-  return i >= 0 && i < CLIENT_FLOW.length - 1 ? CLIENT_FLOW[i + 1] : undefined
-}
-
-export function docsProgress(c: Pick<Client, 'documents'>): { verified: number; received: number; pending: number; total: number; pct: number } {
-  const total = c.documents.length
-  const verified = c.documents.filter((d) => d.status === 'verified').length
-  const received = c.documents.filter((d) => d.status === 'received').length
-  return { verified, received, pending: total - verified - received, total, pct: total ? Math.round(((verified + received * 0.5) / total) * 100) : 0 }
-}
-
 /** Documents in the standard list the client does not have yet. */
 export const missingStandardDocs = (c: Pick<Client, 'documents'>) => STANDARD_DOCS.filter((n) => !c.documents.some((d) => d.name.toLowerCase() === n.toLowerCase()))
-
-/** What still needs doing, most urgent first: KYC, pending documents, loan, then the next journey step. */
-export type ClientTodo = 'kyc' | 'documents' | 'loan' | 'agreement' | 'registration' | 'handover'
-export function clientTodos(c: Client): ClientTodo[] {
-  if (c.status === 'cancelled' || c.status === 'converted') return []
-  const out: ClientTodo[] = []
-  if (c.kyc === 'pending') out.push('kyc')
-  if (c.documents.some((d) => d.status === 'pending')) out.push('documents')
-  if (c.loan && (c.loan.status === 'applied' || c.loan.status === 'notApplied') && c.loan.bank) out.push('loan')
-  if (c.status === 'booked') out.push('agreement')
-  else if (c.status === 'agreement' || c.status === 'loanProcessing') out.push('registration')
-  else if (c.status === 'registered') out.push('handover')
-  return out
-}
 
 export type ClientFilters = { q?: string; statuses?: ClientStatus[]; owners?: ID[]; loan?: NonNullable<Client['loan']>['status'][] }
 

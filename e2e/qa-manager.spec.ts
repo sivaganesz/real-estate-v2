@@ -257,6 +257,8 @@ test('MGR-3: a single assign from the queue offers Undo like every other write',
 
 test('Auto-assign all: preview with reasons, on-leave skipped, confirm, Undo restores the queue', async ({ page, consoleProblems }) => {
   await asManager(page)
+  // the seed may already hold auto-assignments made earlier today: the count must grow by the 5 assigned here
+  const autoBefore = Number((await page.getByTestId('unassigned-queue').innerText()).match(/(\d+) auto-assigned today/)?.[1] ?? 0)
   await page.getByTestId('auto-assign-all').click()
   const dialog = page.getByRole('alertdialog').or(page.getByRole('dialog')).first()
   await expect(dialog).toContainText('Auto-assign 5 leads?')
@@ -272,7 +274,7 @@ test('Auto-assign all: preview with reasons, on-leave skipped, confirm, Undo res
   const toast = page.locator('[data-sonner-toast]').filter({ hasText: '5 leads auto-assigned' })
   await expect(toast).toBeVisible()
   await expect(page.getByTestId('unassigned-queue')).toContainText('The queue is clear')
-  await expect(page.getByTestId('unassigned-queue')).toContainText('5 auto-assigned today')
+  await expect(page.getByTestId('unassigned-queue')).toContainText(`${autoBefore + 5} auto-assigned today`)
   await expect(page.getByTestId('nav-leads')).not.toContainText('5')
 
   const db = await readDb(page)

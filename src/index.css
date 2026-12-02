@@ -45,6 +45,12 @@
   --color-highlight: var(--highlight);
   --color-highlight-soft: var(--highlight-soft);
   --color-highlight-foreground: var(--highlight-foreground);
+  --color-hero: var(--hero);
+  --color-hero-raised: var(--hero-raised);
+  --color-hero-foreground: var(--hero-foreground);
+  --color-hero-muted: var(--hero-muted);
+  --color-hero-accent: var(--hero-accent);
+  --color-hero-accent-foreground: var(--hero-accent-foreground);
 
   /* semantic tones: text/solid + soft background + text-on-solid */
   --color-success: var(--success);
@@ -223,6 +229,14 @@
   --highlight-soft: oklch(0.965 0.037 85);
   --highlight-foreground: oklch(0.3 0.06 60);
 
+  /* hero: the deep teal Today cards (greeting, "your day"), their raised tiles and the lime accent for their actions */
+  --hero: oklch(0.36 0.06 185);
+  --hero-raised: oklch(0.3 0.05 185);
+  --hero-foreground: oklch(0.98 0.01 170);
+  --hero-muted: oklch(0.86 0.03 175);
+  --hero-accent: oklch(0.93 0.13 125);
+  --hero-accent-foreground: oklch(0.32 0.08 145);
+
   /* semantic tones (text-on-white / dot / fill) */
   --success: oklch(0.52 0.125 155);
   --success-soft: oklch(0.955 0.04 158);
@@ -359,6 +373,13 @@
   --highlight: oklch(0.82 0.14 80);
   --highlight-soft: oklch(0.29 0.05 75);
   --highlight-foreground: oklch(0.2 0.04 70);
+
+  --hero: oklch(0.3 0.05 190);
+  --hero-raised: oklch(0.25 0.04 190);
+  --hero-foreground: oklch(0.97 0.01 170);
+  --hero-muted: oklch(0.82 0.03 175);
+  --hero-accent: oklch(0.88 0.13 125);
+  --hero-accent-foreground: oklch(0.25 0.07 145);
 
   --success: oklch(0.76 0.14 155);
   --success-soft: oklch(0.27 0.045 158);
@@ -507,6 +528,22 @@
 }
 
 @layer utilities {
+  /* "Your day" on the executive Today: the Call-button teal with a soft diagonal gradient. It re-points the hero tokens,
+     so everything inside (pill, segments, the Start here box) follows. */
+  .hero-primary {
+    --hero: oklch(0.5 0.09 218);
+    --hero-raised: oklch(0.42 0.08 224);
+    --hero-foreground: oklch(0.99 0.004 210);
+    --hero-muted: oklch(0.9 0.035 210);
+    background-image: linear-gradient(135deg, oklch(0.55 0.095 210) 0%, oklch(0.5 0.09 218) 45%, oklch(0.43 0.085 228) 100%);
+  }
+  .dark .hero-primary {
+    --hero: oklch(0.42 0.08 218);
+    --hero-raised: oklch(0.33 0.065 224);
+    --hero-muted: oklch(0.86 0.035 210);
+    background-image: linear-gradient(135deg, oklch(0.47 0.085 210) 0%, oklch(0.41 0.08 218) 45%, oklch(0.34 0.07 228) 100%);
+  }
+
   .bg-ai-gradient { background-image: var(--ai-gradient); }
   .text-ai-gradient { background-image: var(--ai-gradient); -webkit-background-clip: text; background-clip: text; color: transparent; }
   .skeleton {

@@ -1,17 +1,19 @@
 /**
- * Admin Today (master prompt §6, ROLE_RESEARCH §5.3): KPI cards with sparklines (new leads today, visits, bookings,
- * pipeline value, conversion, inventory), the source funnel (leads → visits → bookings by source), the team snapshot,
- * import activity, system alerts with one-click fixes, and 3–5 AI business insights with drill-down links.
+ * Admin Today (owner's design; master prompt §6, ROLE_RESEARCH §5.3). The deep teal greeting hero (brief, Settings /
+ * Brief me, stock for sale and this month's bookings) beside the open pipeline value with the conversion ring and the
+ * alert tiles; the admin AI command card with the live insights under it; a KPI row; then two columns — the source
+ * funnel, team snapshot and inventory in 7; system alerts, AI business insights, import activity and the latest system
+ * changes in 5.
  */
-import { useState, type ReactElement } from 'react'
+import { useMemo, useState, type ReactElement } from 'react'
 import {
-  AlertTriangle, ArrowUpRight, Boxes, CalendarCheck, CopyCheck, FileWarning, Gauge as GaugeIcon, IndianRupee, Inbox,
-  Lightbulb, Percent, Trophy, Upload, UserPlus, UserX, Wand2,
+  AlertTriangle, ArrowUpRight, CopyCheck, FileWarning, Gauge as GaugeIcon, Inbox,
+  Lightbulb, Settings, Sparkles, Upload, UserX, Wand2,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 import { paths } from '@/app/paths'
-import { AISuggestionChip } from '@/components/ai/ai-suggestion-chip'
+import { askAssistant } from '@/components/ai/chat-store'
 import { DemoAIBadge } from '@/components/ai/demo-ai-badge'
 import { EmptyImport, EmptyTasks } from '@/components/illustrations'
 import { ToneBadge } from '@/components/shared/badges'
@@ -20,16 +22,15 @@ import { ConfirmDialog } from '@/components/shared/confirm-dialog'
 import { DataTable, type Column } from '@/components/shared/data-table'
 import { EmptyState } from '@/components/shared/empty-state'
 import { IconTile } from '@/components/shared/icon-tile'
-import { KpiCard } from '@/components/shared/kpi-card'
 import { SectionCard } from '@/components/shared/section-card'
 import { toastError, toastUndo } from '@/components/shared/undo-toast'
 import { UserAvatar } from '@/components/shared/user-avatar'
 import { Button } from '@/components/ui/button'
 import type { DB, ID } from '@/domain/types'
-import { useIsPhone } from '@/hooks/use-media-query'
+import { localDay } from '@/lib/dates'
 import { usePermission } from '@/hooks/use-permission'
 import { firstName, fmtDate, inrShort } from '@/lib/format'
-import { propertyStatusTone, TONE } from '@/lib/tones'
+import { TONE } from '@/lib/tones'
 import { cn } from '@/lib/utils'
 import { assignLeads } from '@/services/assignments'
 import type { ExecRow } from '@/services/queries/stats'
@@ -37,8 +38,10 @@ import { adminToday, openLeadIdsOf, type AdminToday, type Insight, type InsightL
 import { adminBrief, greetingKey } from '../lib/brief'
 import { splitMins } from '../lib/slots'
 import { AIQuickCommand } from './ai-quick-command'
-import { TodayHero } from './today-hero'
+import { InventoryCard, MiniKpi, PipelineValueCard, SystemChangesCard } from './admin-summary-cards'
+import { HeroButton, TodayCommandCard, TodayHeroCard } from './today-layout'
 import { useToday } from './use-today'
+import { STICKY_COLUMN, useStickyColumn } from '@/hooks/use-sticky-column'
 
 function insightPath(l: InsightLink): string {
   switch (l.to) {
@@ -55,14 +58,30 @@ function insightPath(l: InsightLink): string {
 export function AdminView() {
   const { t } = useTranslation('today')
   const { data, db, user, now } = useToday(adminToday)
-  const phone = useIsPhone()
   const navigate = useNavigate()
   const [confirm, setConfirm] = useState<{ ids: ID[]; title: string } | null>(null)
+  // the two columns end at different heights: the shorter follows the scroll (lg up)
+  const colLeft = useStickyColumn()
+  const colRight = useStickyColumn()
   const a = data.alerts
   const alertCount = (a.unassigned ? 1 : 0) + (a.duplicates.length ? 1 : 0) + (a.deactivatedOwners.length ? 1 : 0) + (a.incompleteProperties.length || a.missingLeadData.length ? 1 : 0)
   const brief = adminBrief({ newLeads: data.kpis.newLeadsToday, visits: data.kpis.visitsToday, bookings: data.kpis.bookingsThisMonth, pipeline: inrShort(data.kpis.pipelineValue), alerts: alertCount })
-  const inv = data.inventory
-  const invTotal = inv.reduce((n, s) => n + s.count, 0)
+  // the hero's two boxes: what is for sale now, and what was booked this month
+  const stock = useMemo(() => {
+    const avail = db.properties.filter((p) => p.listing === 'live' && p.status === 'available')
+    return { value: avail.reduce((n, p) => n + p.price, 0), units: avail.length }
+  }, [db.properties])
+  const booked = useMemo(() => {
+    const month = localDay(now).slice(0, 7)
+    const list = db.leads.filter((l) => l.deal?.bookedAt && localDay(l.deal.bookedAt).slice(0, 7) === month)
+    return { value: list.reduce((n, l) => n + (l.deal?.value ?? 0), 0), count: list.length }
+  }, [db.leads, now])
+  const people = useMemo(() => {
+    const active = db.users.filter((u) => u.status === 'active')
+    const by = (r: string) => active.filter((u) => u.role === r).length
+    return { active: active.length, total: db.users.length, admin: by('admin'), manager: by('manager'), exec: by('executive') }
+  }, [db.users])
+  const dlt = (v: number | null | undefined, unit: string, caption: string) => (v == null ? undefined : { text: `${v > 0 ? '+' : ''}${v}${unit} ${caption}`, up: v === 0 ? null : v > 0 })
   const suggestions = [
     { label: t('assistant.chips.business'), command: 'Business summary for today' },
     { label: t('assistant.chips.lostBudget'), command: 'How many leads did we lose to budget mismatch this month?' },
@@ -79,52 +98,76 @@ export function AdminView() {
   }
   return (
     <div className="flex flex-col gap-6" data-testid="today-admin">
-      <TodayHero
-        now={now} name={firstName(user.name)} greeting={greetingKey(now)}
-        brief={brief.map((p, i) => <span key={p.key}>{i > 0 && ' '}{t(p.key, p.params)}</span>)}
-        chips={data.insights.slice(0, 3).map((ins) => (
-          <AISuggestionChip key={ins.key} onClick={() => navigate(insightPath(ins.link))}><InsightText insight={ins} short /></AISuggestionChip>
-        ))}
-        stats={[
-          { key: 'alerts', label: t('admin.stats.alerts'), value: alertCount, icon: AlertTriangle, tone: alertCount ? 'danger' : 'neutral', onClick: () => document.getElementById('today-alerts')?.scrollIntoView({ behavior: 'smooth' }) },
-          { key: 'unassigned', label: t('admin.stats.unassigned'), value: a.unassigned, icon: Inbox, tone: a.unassigned ? 'warning' : 'neutral', onClick: () => navigate(paths.leads({ tab: 'unassigned' })) },
-          { key: 'imports', label: t('admin.stats.imports'), value: data.importTotals.imported, icon: Upload, tone: 'info', onClick: () => navigate(paths.importHistory()) },
-          { key: 'drafts', label: t('admin.stats.drafts'), value: a.openDrafts, icon: FileWarning, tone: 'violet', onClick: () => navigate(paths.drafts()) },
-        ]}
-        assistant={<AIQuickCommand suggestions={suggestions} />}
-      />
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <TodayHeroCard
+          className="lg:col-span-7"
+          now={now} role={t('v2.role.admin')} greeting={t(`greeting.${greetingKey(now)}`, { name: firstName(user.name) })}
+          brief={brief.map((p, i) => <span key={p.key}>{i > 0 && ' '}{t(p.key, p.params)}</span>)}
+          actions={<>
+            <HeroButton icon={Settings} to={paths.settings()} testId="today-settings">{t('v2.hero.settings')}</HeroButton>
+            <HeroButton icon={Sparkles} accent onClick={() => askAssistant('Business summary for today')} testId="today-brief-me">{t('v2.hero.briefMe')}</HeroButton>
+          </>}
+          footer={
+            <div className="mt-auto grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <Link to={paths.properties({ status: 'available' })} className="rounded-xl border border-hero-foreground/15 bg-hero-raised/60 px-4 py-3 transition-colors hover:bg-hero-raised focus-visible:ring-2 focus-visible:ring-hero-accent focus-visible:outline-none">
+                <span className="block text-meta font-medium text-hero-muted">{t('v2.admin.stock')}</span>
+                <span className="block truncate text-lg font-semibold tabular-nums">{inrShort(stock.value)} · {t('v2.admin.units', { count: stock.units })}</span>
+              </Link>
+              <Link to={paths.reports('overview')} className="rounded-xl border border-hero-foreground/15 bg-hero-raised/60 px-4 py-3 transition-colors hover:bg-hero-raised focus-visible:ring-2 focus-visible:ring-hero-accent focus-visible:outline-none">
+                <span className="block text-meta font-medium text-hero-muted">{t('v2.admin.bookedMonth')}</span>
+                <span className="block truncate text-lg font-semibold tabular-nums">{booked.count ? `${inrShort(booked.value)} · ${t('v2.admin.bookings', { count: booked.count })}` : t('v2.admin.noBookings')}</span>
+              </Link>
+            </div>
+          }
+        />
+        <div className="lg:col-span-5">
+          <PipelineValueCard data={data} tiles={[
+            { key: 'alerts', label: t('admin.stats.alerts'), value: alertCount, icon: AlertTriangle, danger: true, onClick: () => document.getElementById('today-alerts')?.scrollIntoView({ behavior: 'smooth' }) },
+            { key: 'unassigned', label: t('admin.stats.unassigned'), value: a.unassigned, icon: Inbox, onClick: () => navigate(paths.leads({ tab: 'unassigned' })) },
+            { key: 'imports', label: t('admin.stats.imports'), value: data.importTotals.imported, icon: Upload, onClick: () => navigate(paths.importHistory()) },
+            { key: 'drafts', label: t('admin.stats.drafts'), value: a.openDrafts, icon: FileWarning, onClick: () => navigate(paths.drafts()) },
+          ]} />
+        </div>
+      </div>
 
-      <section aria-label={t('admin.kpis')} className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 xl:grid-cols-6" data-testid="admin-kpis">
-        <KpiCard label={t('admin.kpi.newLeads')} value={data.kpis.newLeadsToday} icon={UserPlus} tone="info" spark={phone ? undefined : data.series.newLeads} delta={{ value: data.deltas.newLeads, unit: '', caption: t('admin.kpi.vsYesterday') }} to={paths.leads()} />
-        <KpiCard label={t('admin.kpi.visits')} value={data.kpis.visitsToday} icon={CalendarCheck} tone="warning" spark={phone ? undefined : data.series.visits} delta={{ value: data.deltas.visits, unit: '', caption: t('admin.kpi.vsYesterday') }} to={paths.appointments({ view: 'day' })} />
-        <KpiCard label={t('admin.kpi.bookings')} value={data.kpis.bookingsThisMonth} icon={Trophy} tone="success" spark={phone ? undefined : data.series.bookings} delta={data.deltas.bookings != null ? { value: data.deltas.bookings, caption: t('admin.kpi.vsLastMonth') } : undefined} to={paths.reports('overview')} />
-        <KpiCard highlight label={t('admin.kpi.pipeline')} value={inrShort(data.kpis.pipelineValue)} icon={IndianRupee} spark={phone ? undefined : data.series.pipeline} delta={data.deltas.pipeline != null ? { value: data.deltas.pipeline, caption: t('admin.kpi.vs4Weeks') } : undefined} to={paths.pipeline()} />
-        <KpiCard label={t('admin.kpi.conversion')} value={`${data.kpis.conversionPct}%`} icon={Percent} tone="primary" spark={phone ? undefined : data.series.conversion} delta={{ value: data.deltas.conversion, unit: t('admin.kpi.pts'), caption: t('admin.kpi.vsLastMonth') }} to={paths.reports('pipeline')} />
-        <Link to={paths.properties()} className="block rounded-lg border bg-card p-4 shadow-card transition-[transform,box-shadow] duration-(--dur-fast) hover:-translate-y-0.5 hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none md:p-5" data-testid="kpi-inventory">
-          <div className="flex items-center gap-2.5">
-            <IconTile icon={Boxes} tone="violet" />
-            <span className="text-label font-semibold tracking-[0.04em] text-muted-foreground uppercase [:lang(ta)_&]:normal-case">{t('admin.kpi.inventory')}</span>
-          </div>
-          <p className="mt-3 text-kpi font-[650] tabular-nums">{data.kpis.availableInventory}<span className="ml-1.5 text-meta font-normal text-muted-foreground">{t('admin.kpi.available')}</span></p>
-          <span role="img" aria-label={inv.map((s) => `${t(`catalogue:propertyStatus.${s.status}`)} ${s.count}`).join(', ')} className="mt-3 flex h-2 overflow-hidden rounded-full bg-muted">
-            {inv.map((s) => <span key={s.status} className={propertyStatusTone[s.status].solid} style={{ width: `${invTotal ? (s.count / invTotal) * 100 : 0}%` }} />)}
-          </span>
-          <ul className="mt-2 grid grid-cols-1 gap-y-0.5 text-meta text-muted-foreground">
-            {inv.map((s) => <li key={s.status} className="flex items-center gap-1.5"><span aria-hidden="true" className={cn('size-1.5 rounded-full', propertyStatusTone[s.status].solid)} />{t(`catalogue:propertyStatus.${s.status}`)} <span className="ml-auto font-medium text-foreground tabular-nums">{s.count}</span></li>)}
+      <TodayCommandCard
+        title={t('v2.command.adminTitle')} body={t('v2.command.adminBody')}
+        footer={data.insights.length > 0 && (
+          <ul className="grid grid-cols-1 gap-2 border-t pt-4 sm:grid-cols-2 xl:grid-cols-4">
+            {data.insights.slice(0, 4).map((ins) => (
+              <li key={ins.key}>
+                <Link to={insightPath(ins.link)} className="flex h-full items-start justify-between gap-2 rounded-lg bg-muted/50 px-3 py-2.5 text-meta hover:bg-muted">
+                  <span className="min-w-0"><InsightText insight={ins} /></span>
+                  <ArrowUpRight className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                </Link>
+              </li>
+            ))}
           </ul>
-        </Link>
+        )}
+      >
+        <AIQuickCommand bare suggestions={suggestions} placeholder={t('v2.command.adminPlaceholder')} />
+      </TodayCommandCard>
+
+      <section aria-label={t('admin.kpis')} className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 xl:grid-cols-5" data-testid="admin-kpis">
+        <MiniKpi label={t('admin.kpi.newLeads')} value={data.kpis.newLeadsToday} delta={dlt(data.deltas.newLeads, '', t('v2.admin.vsYesterday'))} to={paths.leads()} />
+        <MiniKpi label={t('admin.kpi.visits')} value={data.kpis.visitsToday} delta={dlt(data.deltas.visits, '', t('v2.admin.vsYesterday'))} to={paths.appointments({ view: 'day' })} />
+        <MiniKpi label={t('admin.kpi.bookings')} value={data.kpis.bookingsThisMonth} delta={dlt(data.deltas.bookings, '%', t('v2.admin.vsLastMonth'))} to={paths.reports('overview')} />
+        <MiniKpi label={t('admin.kpi.conversion')} value={`${data.kpis.conversionPct}%`} delta={dlt(data.deltas.conversion, ` ${t('admin.kpi.pts')}`, t('v2.admin.vsLastMonth'))} to={paths.reports('pipeline')} />
+        <MiniKpi label={t('v2.admin.people')} value={`${people.active} / ${people.total}`} note={t('v2.admin.peopleSplit', { admin: people.admin, manager: people.manager, exec: people.exec })} to={paths.team()} />
       </section>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="flex min-w-0 flex-col gap-6 lg:col-span-7">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
+        <div ref={colLeft.ref} style={colLeft.style} className={cn('flex min-w-0 flex-col gap-6 lg:col-span-7', STICKY_COLUMN.lg)}>
           <SourceFunnel data={data} />
           <TeamSnapshot rows={data.team} db={db} />
+          <InventoryCard data={data} db={db} now={now} />
         </div>
-        <div className="flex min-w-0 flex-col gap-6 lg:col-span-5">
+        <div ref={colRight.ref} style={colRight.style} className={cn('flex min-w-0 flex-col gap-6 lg:col-span-5', STICKY_COLUMN.lg)}>
           <AlertsCard data={data} db={db} onAutoAssign={() => setConfirm({ ids: a.unassignedIds, title: t('admin.alerts.autoTitle', { count: a.unassignedIds.length }) })}
             onRedistribute={(userId, name) => setConfirm({ ids: openLeadIdsOf(db, userId), title: t('admin.alerts.redistributeTitle', { name }) })} />
           <InsightsCard insights={data.insights} />
           <ImportActivity data={data} db={db} />
+          <SystemChangesCard db={db} />
         </div>
       </div>
       {confirm && (
