@@ -4,7 +4,7 @@
  * Reschedule, Open) and a round Done. Each action writes through a service, the
  * list is derived from the store, so the row leaves or moves the moment the work is done: an inbox to zero.
  */
-import { useState } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import {
   AlarmClock, ArrowUpRight, Building2, CalendarCheck, Check, ClipboardPen, Flame, Hourglass, ListChecks, MessageCircle, Phone, PhoneForwarded,
   PhoneIncoming, type LucideIcon,
@@ -141,6 +141,52 @@ function PriorityRow({ item, index, stagger, lead, score, now, db }: { item: Tod
   const has = (a: TodayItem['actions'][number]) => item.actions.includes(a)
   const msg = lead ? act.followUpText(lead) : ''
   const d = splitMins(due.mins)
+  const [toolsOpen, setToolsOpen] = useState(false)
+  const stripRef = useRef<HTMLDivElement>(null)
+  const openTools = () => {
+    setToolsOpen(true)
+    // keyboard: move to the first tool that just appeared
+    window.requestAnimationFrame(() => stripRef.current?.querySelector<HTMLElement>('[data-extra] a, [data-extra] button')?.focus())
+  }
+  type Tool = { key: string; node: ReactNode }
+  const tools: Tool[] = []
+  if (has('whatsapp') && lead?.phone) tools.push({ key: 'wa', node: (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button asChild size="icon-sm" variant="ghost" className="text-success hover:bg-success-soft hover:text-success">
+          <a href={waLink(lead.phone, msg)} target="_blank" rel="noopener noreferrer" aria-label={t('today:actions.whatsapp')} onClick={() => { if (mayEditLead) act.whatsappSent(lead.id, msg) }} data-testid="today-wa">
+            <MessageCircle />
+          </a>
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>{t('today:actions.whatsappTip', { name: lead.name })}</TooltipContent>
+    </Tooltip>
+  ) })
+  if (has('reschedule')) tools.push({ key: 'reschedule', node: <RescheduleMenu iconOnly now={now} current={item.dueAt} disabled={!mayTask} disabledReason={deniedTip} onPick={(at) => act.reschedule(item, at)} /> })
+  const more: Tool[] = []
+  if (has('recordOutcome') && appt && has('call') && lead?.phone) more.push({ key: 'call', node: (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button asChild size="icon-sm" variant="ghost"><a href={telLink(lead.phone)} aria-label={t('today:actions.call')} data-testid="today-call"><Phone /></a></Button>
+      </TooltipTrigger>
+      <TooltipContent>{t('today:actions.callTip', { name: lead.name })}</TooltipContent>
+    </Tooltip>
+  ) })
+  if (has('logOutcome') && mayEditLead) more.push({ key: 'log', node: <LogOutcome iconOnly name={name} now={now} open={logOpen} onOpenChange={setLogOpen} onSave={(o) => act.logOutcome(item, o)} /> })
+  if (has('openLead') || has('openAppointment')) more.push({ key: 'open', node: (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button asChild size="icon-sm" variant="ghost">
+          <Link to={appt ? paths.appointment(appt.id) : lead ? paths.lead(lead.id) : paths.tasks()} aria-label={t('today:actions.open')}><ArrowUpRight /></Link>
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>{appt ? t('today:actions.openAppointment') : t('today:actions.openLead')}</TooltipContent>
+    </Tooltip>
+  ) })
+  // always two in view: a row without WhatsApp or Reschedule shows its first other tool instead
+  while (tools.length < 2 && more.length) tools.push(more.shift()!)
+  const mainTools = tools
+  const extraTools = more
   const dueText = due.state === 'overdue'
     ? t('today:due.overdue', { time: d.d ? t('today:due.days', { count: d.d }) : d.h ? t('today:due.hours', { h: d.h, m: d.m }) : t('today:due.mins', { count: d.m }) })
     : due.state === 'soon' ? t('today:due.inMins', { time: d.h ? t('today:due.hours', { h: d.h, m: d.m }) : t('today:due.mins', { count: d.m }) })
@@ -152,7 +198,7 @@ function PriorityRow({ item, index, stagger, lead, score, now, db }: { item: Tod
       id={`today-item-${itemKey(item)}`}
       data-testid="priority-item"
       data-kind={item.kind}
-      className={cn('group flex scroll-mt-28 flex-col gap-2 py-3 first:pt-0 last:pb-0 @3xl:flex-row @3xl:items-center @3xl:gap-3', !reduced && stagger < 8 && 'animate-fade-up')}
+      className={cn('group flex scroll-mt-28 flex-col gap-2 py-3 first:pt-0 last:pb-0 @2xl:flex-row @2xl:items-center @2xl:gap-3', !reduced && stagger < 8 && 'animate-fade-up')}
       style={!reduced && stagger < 8 ? { animationDelay: `${stagger * 30}ms`, animationFillMode: 'both' } : undefined}
     >
       <div className="flex min-w-0 flex-1 items-start gap-3">
@@ -181,13 +227,13 @@ function PriorityRow({ item, index, stagger, lead, score, now, db }: { item: Tod
             {dueText && (
               <span className={cn('text-meta font-medium tabular-nums', due.state === 'overdue' ? 'text-danger' : due.state === 'soon' ? 'text-warning' : 'text-muted-foreground')} data-testid="priority-due">{dueText}</span>
             )}
-            {item.params.title && item.ref.kind === 'task' && <span className="min-w-0 truncate text-meta text-muted-foreground @max-3xl:basis-full">{String(item.params.title)}</span>}
+            {item.params.title && item.ref.kind === 'task' && <span className="min-w-0 truncate text-meta text-muted-foreground @max-2xl:basis-full">{String(item.params.title)}</span>}
           </div>
         </div>
       </div>
-      <div className="flex items-center justify-end gap-2 pl-8 @3xl:shrink-0 @3xl:pl-0">
+      <div className="flex items-center justify-end gap-2 pl-8 @2xl:shrink-0 @2xl:pl-0">
         {/* the one thing to do now */}
-        <span className="flex justify-end @3xl:w-[8.5rem] @3xl:shrink-0">
+        <span className="flex justify-end @2xl:w-[6.5rem] @2xl:shrink-0">
         {has('recordOutcome') && appt ? (
           <Button asChild size="sm" className="h-8 rounded-full px-3">
             <Link to={paths.appointment(appt.id)} title={t('today:appointments.recordOutcome')} aria-label={t('today:appointments.recordOutcome')} data-testid="today-record-outcome"><ClipboardPen /><span className="hidden @md:inline">{t('today:actions.record')}</span></Link>
@@ -205,46 +251,27 @@ function PriorityRow({ item, index, stagger, lead, score, now, db }: { item: Tod
           </Tooltip>
         ) : null}
         </span>
-        {/* the quick tools, in one strip */}
-        <div className="grid grid-cols-[repeat(4,2rem)] items-center rounded-full border bg-muted/40 p-0.5 [&_[data-slot=button]]:rounded-full" role="group" aria-label={t('today:actions.more')}>
-          {has('recordOutcome') && appt && has('call') && lead?.phone && (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button asChild size="icon-sm" variant="ghost" className="col-start-2 row-start-1 justify-self-center">
-                  <a href={telLink(lead.phone)} aria-label={t('today:actions.call')} data-testid="today-call"><Phone /></a>
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>{t('today:actions.callTip', { name: lead.name })}</TooltipContent>
-            </Tooltip>
-          )}
-          {has('whatsapp') && lead?.phone && (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button asChild size="icon-sm" variant="ghost" className="col-start-1 row-start-1 justify-self-center text-success hover:bg-success-soft hover:text-success">
-                  <a href={waLink(lead.phone, msg)} target="_blank" rel="noopener noreferrer" aria-label={t('today:actions.whatsapp')} onClick={() => { if (mayEditLead) act.whatsappSent(lead.id, msg) }} data-testid="today-wa">
-                    <MessageCircle />
-                  </a>
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>{t('today:actions.whatsappTip', { name: lead.name })}</TooltipContent>
-            </Tooltip>
-          )}
-          {has('logOutcome') && mayEditLead && (
-            <span className="col-start-2 row-start-1 flex justify-center"><LogOutcome iconOnly name={name} now={now} open={logOpen} onOpenChange={setLogOpen} onSave={(o) => act.logOutcome(item, o)} /></span>
-          )}
-          {has('reschedule') && (
-            <span className="col-start-3 row-start-1 flex justify-center"><RescheduleMenu iconOnly now={now} current={item.dueAt} disabled={!mayTask} disabledReason={deniedTip} onPick={(at) => act.reschedule(item, at)} /></span>
-          )}
-          {(has('openLead') || has('openAppointment')) && (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button asChild size="icon-sm" variant="ghost" className="col-start-4 row-start-1 justify-self-center">
-                  <Link to={appt ? paths.appointment(appt.id) : lead ? paths.lead(lead.id) : paths.tasks()} aria-label={t('today:actions.open')}><ArrowUpRight /></Link>
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>{appt ? t('today:actions.openAppointment') : t('today:actions.openLead')}</TooltipContent>
-            </Tooltip>
-          )}
+        {/* the quick tools: WhatsApp and Reschedule, the rest behind "+N" (shown on hover, focus or tap) */}
+        <div
+          ref={stripRef}
+          data-open={toolsOpen || logOpen || undefined}
+          onMouseLeave={() => setToolsOpen(false)}
+          onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setToolsOpen(false) }}
+          className="group/strip flex items-center rounded-full border bg-muted/40 p-0.5 [&_[data-slot=button]]:rounded-full"
+          role="group" aria-label={t('today:actions.more')} data-testid="today-tools"
+        >
+          {mainTools.map((x) => <span key={x.key} className="flex w-8 justify-center">{x.node}</span>)}
+          {extraTools.map((x) => (
+            <span key={x.key} data-extra="" className="hidden w-8 justify-center group-hover/strip:flex group-data-[open]/strip:flex">{x.node}</span>
+          ))}
+          {extraTools.length > 0 ? (
+            <button
+              type="button" onClick={openTools}
+              aria-label={t('today:actions.moreCount', { count: extraTools.length })} aria-expanded={false}
+              className="flex h-7 w-8 items-center justify-center rounded-full text-meta font-semibold text-muted-foreground tabular-nums hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none group-hover/strip:hidden group-data-[open]/strip:hidden"
+              data-testid="today-more"
+            >+{extraTools.length}</button>
+          ) : mainTools.length < 3 && <span aria-hidden="true" className="w-8" />}
         </div>
         {/* done: one round tick */}
         {/* keeps the Done column even when a row has none, so rows line up */}

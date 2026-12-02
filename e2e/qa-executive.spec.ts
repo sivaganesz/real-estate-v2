@@ -176,6 +176,7 @@ test('Arjun\'s morning: greeting, ranked priorities, and Call / WhatsApp / Done 
     const busyName = (await busyRow.locator('a').first().textContent())!
     const busyLead = (await leadByName(page, busyName))!
     const before = await readDb(page)
+    await busyRow.getByTestId('today-tools').hover()
     await busyRow.getByTestId('today-log').click()
     await page.getByTestId('result-busy').click()
     await page.getByTestId('log-save').click()
@@ -212,6 +213,7 @@ test('Log outcome "Not reachable" on a non-call follow-up keeps the work open or
   const row = page.locator('#today-item-overdueTask-task-TSK-1002')
   await expect(row).toBeVisible()
   const before = await readDb(page)
+  await row.getByTestId('today-tools').hover()
   await row.getByTestId('today-log').click()
   await page.getByTestId('result-notReachable').click()
   await expect(page.getByTestId('log-outcome')).toContainText(/retry|again/i)

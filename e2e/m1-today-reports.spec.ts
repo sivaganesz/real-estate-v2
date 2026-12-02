@@ -60,6 +60,7 @@ test('executive Today: one-click actions change data and the list re-ranks at on
   expect((await rowKinds(page))[0]).toBe('uncalledNew')
   const newName = (await rowNames(page))[0]
   const callsBefore = (await readDb(page)).activities.length
+  await items.first().getByTestId('today-tools').hover()
   await items.first().getByTestId('today-log').click()
   await expect(page.getByTestId('log-outcome')).toBeVisible()
   await page.getByTestId('result-connected').click()
@@ -227,6 +228,7 @@ test('Reports: scope, periods, drill-down, CSV export, and numbers that react to
   const before = await countOf()
   await page.getByTestId('sidebar').getByTestId('nav-today').click()
   await switchTo(page, 'profile-u-arjun')
+  await page.getByTestId('priority-item').first().getByTestId('today-tools').hover()
   await page.getByTestId('priority-item').first().getByTestId('today-log').click()
   await page.getByTestId('log-save').click()
   await switchTo(page, 'role-admin')
