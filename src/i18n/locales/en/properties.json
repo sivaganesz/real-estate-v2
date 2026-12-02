@@ -34,6 +34,7 @@
     "attentionOn": "Showing only these · tap to show all"
   },
   "search": {
+    "askAi": "Ask the AI assistant",
     "label": "Search properties in plain words",
     "placeholder": "Try: 3BHK Whitefield under 1.2 Cr ready to move east facing",
     "reading": "How I read it",
@@ -111,6 +112,11 @@
     "price_below": "Priced {{pct}}% below similar listings"
   },
   "table": {
+    "bedrooms_one": "{{count}} bedroom",
+    "bedrooms_other": "{{count}} bedrooms",
+    "bathrooms_one": "{{count}} bathroom",
+    "bathrooms_other": "{{count}} bathrooms",
+    "plotDims": "{{length}} × {{width}} ft",
     "label": "Properties",
     "property": "Property",
     "place": "Locality",

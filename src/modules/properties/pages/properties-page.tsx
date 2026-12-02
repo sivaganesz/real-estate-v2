@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { paths } from '@/app/paths'
+import { askAssistant } from '@/components/ai/chat-store'
 import { PropertyCard } from '@/components/domain/property-card'
 import { EmptyProperties } from '@/components/illustrations'
 import { BulkBar } from '@/components/shared/bulk-bar'
@@ -216,7 +217,10 @@ export default function PropertiesPage() {
       </div>
 
       <div className="flex flex-col gap-3">
-        <SearchInput size="lg" value={query} onChange={setQuery} label={t('properties:search.label')} placeholder={t('properties:search.placeholder')} />
+        <SearchInput
+          size="lg" value={query} onChange={setQuery} label={t('properties:search.label')} placeholder={t('properties:search.placeholder')}
+          onAi={can('ai.use') ? () => askAssistant(query.trim() ? query.trim() : '', { prefill: true }) : undefined} aiLabel={t('properties:search.askAi')}
+        />
         {parsedKeys.length > 0 && (
           <div className="flex flex-wrap items-center gap-1.5" aria-live="polite" data-testid="search-reading">
             <span className="inline-flex items-center gap-1 text-meta font-medium text-ai"><Sparkles className="size-3.5" aria-hidden="true" />{t('properties:search.reading')}</span>

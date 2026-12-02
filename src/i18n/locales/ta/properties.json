@@ -26,6 +26,7 @@
     "attentionOn": "இவை மட்டும் காட்டப்படுகின்றன · அனைத்தையும் காட்டத் தட்டவும்"
   },
   "search": {
+    "askAi": "AI உதவியாளரிடம் கேளுங்கள்",
     "label": "சாதாரண சொற்களில் சொத்துகளைத் தேடு",
     "placeholder": "எ.கா: 3BHK Whitefield under 1.2 Cr ready to move east facing",
     "reading": "நான் புரிந்தது",
@@ -89,6 +90,11 @@
     "price_below": "ஒத்த பட்டியல்களை விட {{pct}}% குறைந்த விலை"
   },
   "table": {
+    "bedrooms_one": "{{count}} படுக்கையறை",
+    "bedrooms_other": "{{count}} படுக்கையறைகள்",
+    "bathrooms_one": "{{count}} குளியலறை",
+    "bathrooms_other": "{{count}} குளியலறைகள்",
+    "plotDims": "{{length}} × {{width}} அடி",
     "label": "சொத்துகள்",
     "property": "சொத்து",
     "place": "பகுதி",
