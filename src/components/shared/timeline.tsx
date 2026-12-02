@@ -48,16 +48,16 @@ export function Timeline({ items, empty, className, stickyTop = 'top-0' }: { ite
               const c = it.classes ?? TONE[it.tone ?? 'neutral']
               const Icon = it.icon
               return (
-                <li key={it.id} className="relative grid grid-cols-[28px_1fr] gap-3">
+                <li key={it.id} className="relative grid grid-cols-[28px_minmax(0,1fr)] gap-3">
                   <span aria-hidden="true" className={cn('relative z-[1] flex size-7 items-center justify-center rounded-md ring-4 ring-card', c.soft, it.classes ? 'text-foreground' : c.text)}>
                     <Icon className="size-3.5" strokeWidth={1.75} />
                   </span>
                   <div className="min-w-0 pt-0.5">
-                    <p className="text-sm">
+                    <p className="text-sm break-words">
                       {it.ai && <Sparkles className="mr-1 inline size-3.5 text-ai" aria-label={t('timeline.byAi')} />}
                       {it.title}
                     </p>
-                    {it.body && <div className="mt-1 rounded-md bg-muted/60 px-2.5 py-1.5 text-sm text-foreground/90 whitespace-pre-line">{it.body}</div>}
+                    {it.body && <div className="mt-1 rounded-md bg-muted/60 px-2.5 py-1.5 text-sm break-words text-foreground/90 whitespace-pre-line">{it.body}</div>}
                     <p className="mt-1 flex items-center gap-1.5 text-meta text-muted-foreground">
                       {it.actor && <UserAvatar name={it.actor} size="xs" />}
                       {it.actor && <span className="truncate">{it.actor}</span>}

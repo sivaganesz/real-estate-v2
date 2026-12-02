@@ -96,7 +96,7 @@ export default function DraftsPage() {
       ) : list.length === 0 ? (
         <section className="rounded-lg border bg-card shadow-card"><FilteredEmpty onClear={clear} title={t('import:drafts.filteredTitle')} /></section>
       ) : (
-        <ul className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3" data-testid="draft-cards">
+        <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-3" data-testid="draft-cards">
           {list.map((d) => {
             const conf = Math.round(draftConfidence(d.fieldMeta) * 100)
             const low = lowFields(d.fieldMeta).length

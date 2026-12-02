@@ -17,6 +17,7 @@ import { EmptyState } from '@/components/shared/empty-state'
 import { KpiCard } from '@/components/shared/kpi-card'
 import { ProgressRing } from '@/components/shared/progress-ring'
 import { SectionCard } from '@/components/shared/section-card'
+import { ShowMoreButton, useShowMore } from '@/components/shared/show-more'
 import { UserAvatar } from '@/components/shared/user-avatar'
 import { Button } from '@/components/ui/button'
 import { OPEN_STAGES } from '@/domain/catalogue'
@@ -24,6 +25,7 @@ import type { Assignment } from '@/domain/types'
 import { useWholeDb } from '@/hooks/use-db'
 import { useNow } from '@/hooks/use-now'
 import { usePermission } from '@/hooks/use-permission'
+import { STICKY_COLUMN, useStickyColumn } from '@/hooks/use-sticky-column'
 import { assigneeStatsFromDb, openLeadsOf } from '@/lib/assignment'
 import { fmtDate, fmtDateTime, inrShort } from '@/lib/format'
 import { phoneDisplay, telLink } from '@/lib/phone'
@@ -38,6 +40,9 @@ export default function TeamMemberPage() {
   const { t, i18n } = useTranslation(['team', 'common', 'catalogue'])
   const db = useWholeDb()
   const now = useNow()
+  // history + activity beside targets + open leads: the shorter column follows the scroll (lg up)
+  const colMain = useStickyColumn()
+  const colSide = useStickyColumn()
   const { can } = usePermission()
   const [assignOpen, setAssignOpen] = useState(false)
   const user = db.users.find((u) => u.id === id)
@@ -118,13 +123,11 @@ export default function TeamMemberPage() {
         </div>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-12">
-        <div className="flex flex-col gap-6 lg:col-span-7">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div ref={colMain.ref} style={colMain.style} className={cn('flex min-w-0 flex-col gap-6 lg:col-span-7', STICKY_COLUMN.lg)}>
           <SectionCard title={t('team:member.history')} description={t('team:member.historyHint')} icon={Shuffle}>
             {history.length === 0 ? <p className="text-sm text-muted-foreground">{t('team:member.noHistory')}</p> : (
-              <ol className="flex flex-col divide-y" data-testid="assignment-history">
-                {history.slice(0, 25).map((a) => <HistoryRow key={a.id} a={a} userId={user.id} />)}
-              </ol>
+              <HistoryList history={history} userId={user.id} />
             )}
           </SectionCard>
           <SectionCard title={t('team:member.activity')}>
@@ -132,7 +135,7 @@ export default function TeamMemberPage() {
           </SectionCard>
         </div>
 
-        <div className="flex flex-col gap-6 lg:col-span-5">
+        <div ref={colSide.ref} style={colSide.style} className={cn('flex min-w-0 flex-col gap-6 lg:col-span-5', STICKY_COLUMN.lg)}>
           {isExec && user.targets && (
             <SectionCard title={t('team:card.targets')} description={t('team:member.targetsHint')}>
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">
@@ -181,6 +184,19 @@ export default function TeamMemberPage() {
 
       {assignOpen && <AssignDialog open={assignOpen} onOpenChange={setAssignOpen} leadIds={open.map((l) => l.id)} />}
     </div>
+  )
+}
+
+/** The newest hand-overs first; more on demand, so the column stays close to the cards beside it. */
+function HistoryList({ history, userId }: { history: Assignment[]; userId: string }) {
+  const page = useShowMore(history, 8)
+  return (
+    <>
+      <ol className="flex flex-col divide-y" data-testid="assignment-history">
+        {page.shown.map((a) => <HistoryRow key={a.id} a={a} userId={userId} />)}
+      </ol>
+      <ShowMoreButton rest={page.rest} onMore={page.more} onLess={page.less} />
+    </>
   )
 }
 

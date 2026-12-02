@@ -51,7 +51,7 @@ export function LeadTabs({ lead, tab, onTab }: { lead: Lead; tab: LeadTabKey; on
         label={t('detail.tabs')} value={tab} onChange={onTab} className="flex-wrap gap-y-1"
         segments={(['activity', 'matches', 'appointments', 'tasks', 'assignments'] as const).map((k) => ({ value: k, label: t(`detail.tab.${k}`), count: counts[k] }))}
       />
-      <div className="-mr-2 max-h-[min(70vh,44rem)] overflow-y-auto overscroll-contain pr-2" data-testid="lead-tab-body" tabIndex={0} aria-label={t(`detail.tab.${tab}`)}>
+      <div className="min-w-0" data-testid="lead-tab-body" aria-label={t(`detail.tab.${tab}`)}>
         {tab === 'activity' && <ActivityTab lead={lead} />}
         {tab === 'matches' && <MatchesTab lead={lead} matches={matches} />}
         {tab === 'appointments' && <AppointmentsTab lead={lead} appts={appts} />}

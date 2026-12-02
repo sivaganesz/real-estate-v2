@@ -120,7 +120,7 @@ export function LeadsTable({ rows, sort, onSort, selected, onSelectedChange, den
       key: 'location', header: t('leads:col.location'), hideBelow: 'xl', className: 'max-w-48',
       cell: (r) => <span className="block truncate text-meta">{[...r.lead.requirement.localities, ...(r.lead.requirement.localities.length ? [] : r.lead.requirement.cities)].join(', ') || '—'}</span>,
     },
-    { key: 'matches', header: t('leads:col.matches'), align: 'right', cell: (r) => <LeadMatchCount lead={r.lead} count={r.matches} /> },
+    { key: 'matches', header: t('leads:col.matches'), align: 'right', hideBelow: 'lg', cell: (r) => <LeadMatchCount lead={r.lead} count={r.matches} /> },
     {
       key: 'score', header: t('leads:col.score'), sortable: true,
       cell: (r) => (

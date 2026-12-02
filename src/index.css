@@ -484,6 +484,9 @@
   }
   body {
     @apply bg-background text-foreground antialiased;
+    /* a long unbroken value (e-mail, URL, a long name) wraps instead of pushing its card wider; normal text and
+       truncated labels are unaffected (break-word does not change min-content sizing) */
+    overflow-wrap: break-word;
   }
   /* One keyboard focus ring for every plain link and button that does not draw its own (zero specificity, so a
      component's focus-visible:ring-* / outline-none classes always win). */

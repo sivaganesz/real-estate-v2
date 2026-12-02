@@ -276,8 +276,8 @@ export function FollowUpAssistant({ leadId, compact, className, children }: { le
           <AISuggestionChip>{t(r.next.key, r.next.params ?? {})}</AISuggestionChip>
           {when && (
             <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-card px-3 py-2">
-              <CalendarClock className="size-4 text-ai" aria-hidden="true" />
-              <span className="flex-1"><span className="font-semibold">{fmtDateTime(when.at)}</span> · <span className="text-muted-foreground">{t(when.reasonKey)}</span></span>
+              <CalendarClock className="size-4 shrink-0 text-ai" aria-hidden="true" />
+              <span className="min-w-[12rem] flex-1"><span className="font-semibold">{fmtDateTime(when.at)}</span> · <span className="text-muted-foreground">{t(when.reasonKey)}</span></span>
               {can('task.manage', { ownerId: lead.ownerId }) && lead.ownerId && <Button size="sm" variant="secondary" onClick={plan} data-testid="followup-plan">{t('ai:assist.followUp.plan')}</Button>}
             </div>
           )}

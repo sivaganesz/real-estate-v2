@@ -122,7 +122,7 @@ export default function MatchingPage() {
         )}
       />
 
-      <div className="grid gap-5 xl:grid-cols-[400px_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[400px_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-4">
           <MatchingAssistant leads={openLeads} properties={matchable} onApply={applyReading} examples={examples} />
           <section aria-label={mode === 'lead' ? t('pick.lead') : t('pick.property')} className="flex flex-col gap-2">

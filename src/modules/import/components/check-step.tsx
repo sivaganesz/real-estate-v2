@@ -138,7 +138,7 @@ export function CheckStep({ kind, rows, skipped, setSkipped, onFix, onSetAll, on
       </div>
 
       <SectionCard title={t('check.optionsTitle')}>
-        <div className="grid gap-5 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-1 text-sm font-medium">{t('check.dupTitle', { count: counts.duplicate })}</legend>
             <RadioGroup value={duplicates} onValueChange={(v) => setDuplicates(v as 'skip' | 'update')}>

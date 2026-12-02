@@ -16,6 +16,8 @@ import { PriorityList } from './priority-list'
 import { TodayHero } from './today-hero'
 import { useToday } from './use-today'
 import { firstName } from '@/lib/format'
+import { STICKY_COLUMN, useStickyColumn } from '@/hooks/use-sticky-column'
+import { cn } from '@/lib/utils'
 import { ModuleAssistant } from '@/components/ai/module-assistant'
 
 /** Scrolls to a priority row and flashes it (the hero's "Start here" chips). */
@@ -29,6 +31,9 @@ function focusRow(id: string) {
 
 export function ExecutiveView() {
   const { t } = useTranslation('today')
+  // the two columns end at different heights: the shorter follows the scroll (lg up)
+  const colLeft = useStickyColumn()
+  const colRight = useStickyColumn()
   const { data, db, user, now } = useToday(executiveToday)
   const facts = executiveBriefFacts(data, now)
   const brief = executiveBrief(facts)
@@ -70,7 +75,7 @@ export function ExecutiveView() {
           the other's cards down. Below lg the columns dissolve (contents) into one list in the order hero, priorities,
           appointments, targets, then the rest (DS §14 rule 4); the insights assistant sits last, below everything. */}
       <div className="flex flex-col gap-6 lg:grid lg:grid-cols-12 lg:items-start">
-        <div className="flex min-w-0 flex-col gap-6 max-lg:contents lg:col-span-7">
+        <div ref={colLeft.ref} style={colLeft.style} className={cn('flex min-w-0 flex-col gap-6 max-lg:contents lg:col-span-7', STICKY_COLUMN.lg)}>
           <div className="min-w-0 order-1">
             <PriorityList items={data.items} db={db} scores={data.scores} now={now} />
           </div>
@@ -78,7 +83,7 @@ export function ExecutiveView() {
             <LeadSections data={data} db={db} now={now} />
           </div>
         </div>
-        <div className="flex min-w-0 flex-col gap-6 max-lg:contents lg:col-span-5">
+        <div ref={colRight.ref} style={colRight.style} className={cn('flex min-w-0 flex-col gap-6 max-lg:contents lg:col-span-5', STICKY_COLUMN.lg)}>
           <div id="today-appts" className="order-2 min-w-0 scroll-mt-24">
             <AppointmentsTimeline appointments={data.appointments} db={db} now={now} title={t('appointments.title')} description={t('appointments.subtitle', { count: data.appointments.length })} />
           </div>

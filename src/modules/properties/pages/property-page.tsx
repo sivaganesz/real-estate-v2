@@ -29,11 +29,13 @@ import { useCurrentUser } from '@/hooks/use-current-user'
 import { useWholeDb } from '@/hooks/use-db'
 import { useNow } from '@/hooks/use-now'
 import { usePermission } from '@/hooks/use-permission'
+import { STICKY_COLUMN, useStickyColumn } from '@/hooks/use-sticky-column'
 import { inr, inrShort, num } from '@/lib/format'
 import { closeOnBudget, configLabel, leadsForProperty } from '@/lib/matching'
 import { phoneDisplay, telLink } from '@/lib/phone'
 import { attentionFor, isMatchable, linkedLeads, pricePerSqft, primaryAreaSqft } from '@/lib/property'
 import { mapsLink, propertyAddress, waLink } from '@/lib/whatsapp'
+import { cn } from '@/lib/utils'
 import { deleteProperty } from '@/services/properties'
 import { visible } from '@/services/queries/visibility'
 import { Gallery } from '../components/gallery'
@@ -55,6 +57,9 @@ export default function PropertyPage() {
   const { can, explain } = usePermission()
   const { actions, share, dialogs } = useMatchActions()
   const [confirmDelete, setConfirmDelete] = useState(false)
+  // the main column and the side cards end at different heights: the shorter follows the scroll (xl up)
+  const colMain = useStickyColumn()
+  const colSide = useStickyColumn<HTMLElement>()
   const [sharePick, setSharePick] = useState(false)
   const [shareLead, setShareLead] = useState<ID | undefined>()
   const p = db.properties.find((x) => x.id === id)
@@ -140,8 +145,8 @@ export default function PropertyPage() {
         </div>
       </header>
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_400px]">
-        <div className="flex min-w-0 flex-col gap-5">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_400px]">
+        <div ref={colMain.ref} style={colMain.style} className={cn('flex min-w-0 flex-col gap-5', STICKY_COLUMN.xl)}>
           <Gallery p={p} editable={editable} />
           <SectionCard title={t('properties:detail.facts')}><KeyFacts p={p} /></SectionCard>
           <PriceCheckCard p={p} />
@@ -151,7 +156,7 @@ export default function PropertyPage() {
           </SectionCard>
         </div>
 
-        <aside className="flex min-w-0 flex-col gap-5">
+        <aside ref={colSide.ref} style={colSide.style} className={cn('flex min-w-0 flex-col gap-5', STICKY_COLUMN.xl)}>
           {data.booking && <BookingCard client={data.booking} show="client" />}
           {editable && <ModuleAssistant module="propertyEdit" propertyId={p.id} />}
           <SectionCard

@@ -43,6 +43,7 @@ import { BANKS } from '@/domain/catalogue'
 import { useCurrentUser } from '@/hooks/use-current-user'
 import { useWholeDb } from '@/hooks/use-db'
 import { usePermission } from '@/hooks/use-permission'
+import { STICKY_COLUMN, useStickyColumn } from '@/hooks/use-sticky-column'
 import { fmtDate, inr, inrShort } from '@/lib/format'
 import { phoneDisplay } from '@/lib/phone'
 import { cn } from '@/lib/utils'
@@ -84,6 +85,9 @@ function ClientView({ client: c }: { client: Client }) {
   const [confirm, setConfirm] = useState<'cancel' | 'delete' | null>(null)
   const [visit, setVisit] = useState(false)
   const next = nextStatus(c.status)
+  // booking + documents + timeline beside loan, KYC, AI, notes, appointments: the shorter column follows the scroll (xl up)
+  const colMain = useStickyColumn()
+  const colSide = useStickyColumn<HTMLElement>()
   const todos = clientTodos(c)
 
   const move = (status: Client['status']) => {
@@ -137,8 +141,9 @@ function ClientView({ client: c }: { client: Client }) {
         )}
       </section>
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
-        <div className="flex min-w-0 flex-col gap-5">
+      {/* minmax(0,1fr) on phones too: a long word (Tamil) must not widen the single column past the screen */}
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
+        <div ref={colMain.ref} style={colMain.style} className={cn('flex min-w-0 flex-col gap-5', STICKY_COLUMN.xl)}>
           <SectionCard title={t('clients:booking.title')} icon={Building2}>
             <KeyValueGrid columns={3} items={[
               { key: 'p', label: t('clients:booking.property'), value: property ? <Link className="font-medium text-primary hover:underline" to={paths.property(property.id)}>{property.title}</Link> : '—' },
@@ -154,7 +159,7 @@ function ClientView({ client: c }: { client: Client }) {
             {lead ? <ActivityTimeline refTo={{ kind: 'lead', id: lead.id }} limit={40} /> : null}
           </SectionCard>
         </div>
-        <aside className="flex flex-col gap-5" aria-label={t('clients:detail.side')}>
+        <aside ref={colSide.ref} style={colSide.style} className={cn('flex min-w-0 flex-col gap-5', STICKY_COLUMN.xl)} aria-label={t('clients:detail.side')}>
           <LoanCard client={c} edit={edit} />
           <KycCard client={c} edit={edit} />
           <ClientAICard client={c} />
@@ -222,7 +227,7 @@ function DocumentsCard({ client: c, edit }: { client: Client; edit: boolean }) {
             {/* the name keeps room to be read; on a narrow card the status buttons wrap under it */}
             <span className="min-w-36 flex-1 truncate text-sm font-medium">{label(d.name)}</span>
             {edit ? (
-              <div className="flex gap-1" role="group" aria-label={t('docs.statusFor', { name: label(d.name) })}>
+              <div className="flex flex-wrap gap-1" role="group" aria-label={t('docs.statusFor', { name: label(d.name) })}>
                 {DOC_STATUSES.map((s) => <Chip key={s} size="sm" pressed={d.status === s} onClick={() => set(d.name, s)}>{t(`docStatus.${s}`)}</Chip>)}
                 <Button variant="ghost" size="icon-xs" aria-label={t('docs.remove', { name: label(d.name) })} onClick={() => {
                   try { const r = removeClientDocument(c.id, d.name); toastUndo(t('docs.removed', { name: label(d.name) }), r.undoToken) } catch (e) { toastError(e) }
@@ -235,7 +240,7 @@ function DocumentsCard({ client: c, edit }: { client: Client; edit: boolean }) {
       {edit && (
         <div className="mt-3 flex flex-col gap-2 border-t pt-3">
           {missing.length > 0 && (
-            <Button size="sm" variant="secondary" className="self-start" onClick={() => {
+            <Button size="sm" variant="secondary" className="h-auto max-w-full self-start py-1.5 text-left whitespace-normal" onClick={() => {
               try { const r = addClientDocuments(c.id, missing); toastUndo(t('docs.addedStandard', { count: r.result ?? 0 }), r.undoToken) } catch (e) { toastError(e) }
             }}><ListChecks />{t('docs.addStandard', { count: missing.length })}</Button>
           )}
@@ -261,7 +266,7 @@ function LoanCard({ client: c, edit }: { client: Client; edit: boolean }) {
     <SectionCard title={t('loan.title')} icon={Landmark}>
       <ol className="mb-3 flex gap-1" aria-label={t('loan.title')}>
         {LOAN_STATUSES.map((s, i) => (
-          <li key={s} className="flex-1">
+          <li key={s} className="min-w-0 flex-1">
             <span className={cn('block h-1.5 rounded-full', i <= step && step > 0 ? 'bg-primary' : 'bg-muted')} />
             <span className={cn('mt-1 block truncate text-micro', loan.status === s ? 'font-semibold' : 'text-muted-foreground')}>{t(`loan.${s}`)}</span>
           </li>

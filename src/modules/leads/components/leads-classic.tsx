@@ -19,6 +19,7 @@ import { Button } from '@/components/ui/button'
 import type { Classification, Lead } from '@/domain/types'
 import { useWholeDb } from '@/hooks/use-db'
 import { useMediaQuery } from '@/hooks/use-media-query'
+import { STICKY_COLUMN, useStickyColumn } from '@/hooks/use-sticky-column'
 import { usePermission } from '@/hooks/use-permission'
 import { localDay } from '@/lib/dates'
 import { isActive } from '@/lib/lead-queries'
@@ -69,6 +70,9 @@ export function LeadsClassic({ rows, now, empty }: { rows: LeadRow[]; now: Date;
   const isDesktop = useMediaQuery('(min-width: 1024px)')
   const navigate = useNavigate()
   const clsLabel = useClsLabel()
+  // the list and the profile card end at different heights: the shorter follows the scroll (lg up)
+  const colList = useStickyColumn()
+  const colCard = useStickyColumn()
   const groups = useMemo(() => {
     const g: Record<Group, LeadRow[]> = { ...groupFocus(rows, now), other: [], closed: [] }
     const placed = new Set(Object.values(g).flat().map((r) => r.lead.id))
@@ -97,7 +101,7 @@ export function LeadsClassic({ rows, now, empty }: { rows: LeadRow[]; now: Date;
 
   return (
     <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_380px] 2xl:grid-cols-[minmax(0,1fr)_420px]" data-testid="leads-classic">
-      <div className="min-w-0 overflow-hidden rounded-lg border bg-card shadow-card">
+      <div ref={colList.ref} style={colList.style} className={cn('min-w-0 overflow-hidden rounded-lg border bg-card shadow-card', STICKY_COLUMN.lg)}>
         {groups.map((g) => (
           <section key={g.key} aria-labelledby={`classic-${g.key}`}>
             <h2 id={`classic-${g.key}`} className="flex items-center gap-2 border-b bg-muted/40 px-4 py-2 text-caption font-semibold tracking-[0.06em] text-muted-foreground uppercase [:lang(ta)_&]:tracking-normal [:lang(ta)_&]:normal-case">
@@ -136,11 +140,13 @@ export function LeadsClassic({ rows, now, empty }: { rows: LeadRow[]; now: Date;
                         <span className="flex items-center gap-1.5 text-base font-medium">
                           <span className="truncate">{l.name}</span>
                           {r.temperature === 'hot' && <Flame className="size-3.5 shrink-0 text-hot" aria-label={t('catalogue:temperature.hot')} />}
-                          <LeadMatchCount lead={l} count={r.matches} link={false} label className="ml-1.5" />
+                          {r.matches !== null && <LeadMatchCount lead={l} count={r.matches} link={false} className="ml-1 sm:hidden" />}
                         </span>
                         <span className="block truncate text-meta text-muted-foreground">{meta || t('domain:lead.noRequirement')}</span>
                       </span>
-                      <span className="flex shrink-0 flex-col items-end gap-1 text-meta">
+                      {/* fixed slot: the matches count lines up down the list whatever the name length */}
+                      <span className="hidden w-24 shrink-0 sm:flex">{r.matches !== null && <LeadMatchCount lead={l} count={r.matches} link={false} label />}</span>
+                      <span className="flex w-36 shrink-0 flex-col items-end gap-1 text-right text-meta">
                         <span className="inline-flex items-center gap-1.5 text-foreground">
                           <span aria-hidden="true" className={cn('size-1.5 rounded-full', stageTone[l.stage].solid)} />
                           {t(`catalogue:stage.${l.stage}`)}
@@ -155,7 +161,7 @@ export function LeadsClassic({ rows, now, empty }: { rows: LeadRow[]; now: Date;
           </section>
         ))}
       </div>
-      {isDesktop && selected && <LeadProfileCard key={selected.lead.id} row={selected} now={now} />}
+      {isDesktop && selected && <div ref={colCard.ref} style={colCard.style} className={STICKY_COLUMN.lg}><LeadProfileCard key={selected.lead.id} row={selected} now={now} /></div>}
     </div>
   )
 }
@@ -190,7 +196,7 @@ export function LeadProfileCard({ row: r, now }: { row: LeadRow; now: Date }) {
   }
 
   return (
-    <aside aria-label={t('leads:classic.profile', { name: l.name })} data-testid="lead-profile-card" className="flex flex-col gap-4 rounded-lg border bg-card p-4 shadow-card lg:sticky lg:top-20 md:p-5">
+    <aside aria-label={t('leads:classic.profile', { name: l.name })} data-testid="lead-profile-card" className="flex flex-col gap-4 rounded-lg border bg-card p-4 shadow-card md:p-5">
       <header className="flex items-start gap-3">
         <UserAvatar name={l.name} size="lg" />
         <div className="min-w-0 flex-1">

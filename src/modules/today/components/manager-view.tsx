@@ -44,12 +44,16 @@ import { AIQuickCommand } from './ai-quick-command'
 import { AppointmentsTimeline } from './appointments-timeline'
 import { TodayHero } from './today-hero'
 import { useToday } from './use-today'
+import { STICKY_COLUMN, useStickyColumn } from '@/hooks/use-sticky-column'
 import { ModuleAssistant } from '@/components/ai/module-assistant'
 
 export function ManagerView() {
   const { t } = useTranslation('today')
   const { data, db, user, now } = useToday(managerToday)
   const [autoOpen, setAutoOpen] = useState(false)
+  // the two columns end at different heights: the shorter follows the scroll (lg up)
+  const colLeft = useStickyColumn()
+  const colRight = useStickyColumn()
   const ownerColor = useMemo(() => new Map<ID, number>(data.team.map((r, i) => [r.user.id, i])), [data.team])
   const brief = managerBrief({
     unassigned: data.unassigned.length, overdue: data.overdueTasks.length, visits: data.visits.length,
@@ -82,14 +86,14 @@ export function ManagerView() {
         assistant={<AIQuickCommand suggestions={suggestions} />}
       />
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
-        <div className="flex min-w-0 flex-col gap-6 lg:col-span-7">
+        <div ref={colLeft.ref} style={colLeft.style} className={cn('flex min-w-0 flex-col gap-6 lg:col-span-7', STICKY_COLUMN.lg)}>
           <UnassignedQueue data={data} db={db} onAutoAll={() => setAutoOpen(true)} />
           <AttentionCard data={data} db={db} now={now} />
           <DealsCard data={data} db={db} now={now} />
           {/* Team target sits under Deals so the left column is not left short beside the long right column */}
           <TeamTargets data={data} />
         </div>
-        <div className="flex min-w-0 flex-col gap-6 lg:col-span-5">
+        <div ref={colRight.ref} style={colRight.style} className={cn('flex min-w-0 flex-col gap-6 lg:col-span-5', STICKY_COLUMN.lg)}>
           <TeamBoard data={data} db={db} />
           <OverdueByExec data={data} db={db} />
           <div id="today-team-visits" className="scroll-mt-24">

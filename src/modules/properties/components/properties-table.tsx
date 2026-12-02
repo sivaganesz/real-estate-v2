@@ -40,16 +40,19 @@ export function PropertiesTable({ rows, matchCounts, selected, onSelectedChange,
         const cover = coverPhoto(p)
         return (
           <span className="flex min-w-0 items-center gap-3">
-            {cover ? <img src={cover.url} alt="" className="size-10 shrink-0 rounded-md object-cover" /> : <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-primary-soft text-primary"><Building2 className="size-4" aria-hidden="true" /></span>}
+            {/* on phones the table opens by default: no thumbnail and a narrower title, so price and status stay in view */}
+            {cover ? <img src={cover.url} alt="" className="size-10 shrink-0 rounded-md object-cover max-sm:hidden" /> : <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-primary-soft text-primary max-sm:hidden"><Building2 className="size-4" aria-hidden="true" /></span>}
             <span className="min-w-0">
-              <Link to={paths.property(p.id)} onClick={(e) => e.stopPropagation()} className="block max-w-72 truncate font-medium hover:underline">{p.title}</Link>
-              <span className="block text-meta text-muted-foreground">{p.id}{p.listing !== 'live' ? ` · ${t(`catalogue:listing.${p.listing}`)}` : ''}</span>
+              <Link to={paths.property(p.id)} onClick={(e) => e.stopPropagation()} className="block max-w-40 truncate font-medium hover:underline sm:max-w-72">{p.title}</Link>
+              <span className="block max-w-40 truncate text-meta text-muted-foreground sm:max-w-72">{p.id}{p.listing !== 'live' ? ` · ${t(`catalogue:listing.${p.listing}`)}` : ''}<span className="lg:hidden"> · {p.location.locality}</span></span>
+              {/* below md the Status column is hidden: the pill sits under the title instead */}
+              <AvailabilityPill status={p.status} className="mt-1 md:hidden" />
             </span>
           </span>
         )
       },
     },
-    { key: 'place', header: t('properties:table.place'), hideBelow: 'md', cell: (p) => <span className="block max-w-40 truncate">{p.location.locality}<span className="block text-meta text-muted-foreground">{p.location.city}</span></span> },
+    { key: 'place', header: t('properties:table.place'), hideBelow: 'lg', cell: (p) => <span className="block max-w-40 truncate">{p.location.locality}<span className="block text-meta text-muted-foreground">{p.location.city}</span></span> },
     { key: 'type', header: t('properties:table.type'), hideBelow: 'lg', cell: (p) => <span>{p.configuration ? `${configLabel(p.configuration)} · ` : ''}{t(`catalogue:propertyType.${p.type}`)}</span> },
     {
       // the area, and under it what matters for the type: bedrooms and bathrooms for flats and houses, the plot's
@@ -86,7 +89,7 @@ export function PropertiesTable({ rows, matchCounts, selected, onSelectedChange,
     { key: 'ppsf', header: t('properties:table.ppsf'), align: 'right', hideBelow: 'lg', cell: (p) => <span className="text-muted-foreground tabular-nums">{pricePerSqft(p) ? `₹${num(pricePerSqft(p))}` : ''}</span> },
     { key: 'matches', header: t('properties:table.matches'), align: 'right', hideBelow: 'md', cell: (p) => <MatchCount property={p} count={matchCounts.get(p.id) ?? null} variant="cell" /> },
     {
-      key: 'status', header: t('properties:table.status'), cell: (p) => {
+      key: 'status', header: t('properties:table.status'), hideBelow: 'md', cell: (p) => {
         const c = (p.status === 'booked' || p.status === 'sold') ? bookedBy.get(p.id) : undefined
         return (
           <span className="flex flex-col items-start gap-0.5">

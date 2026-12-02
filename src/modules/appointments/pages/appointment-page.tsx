@@ -120,7 +120,7 @@ function Detail({ a, onDeleted }: { a: Appointment; onDeleted: () => void }) {
         </Callout>
       )}
 
-      <div className="grid gap-5 xl:grid-cols-12">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
         <div className="flex min-w-0 flex-col gap-5 xl:col-span-8">
           {a.status === 'completed' ? (
             <>

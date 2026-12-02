@@ -74,7 +74,7 @@ export function TemplatesSection() {
           {groups.map((g) => (
             <section key={g.purpose} aria-label={t(`catalogue:messagePurpose.${g.purpose}`)}>
               <h3 className="mb-2 text-caption font-semibold tracking-[0.06em] text-subtle-foreground uppercase [:lang(ta)_&]:tracking-normal [:lang(ta)_&]:normal-case">{t(`catalogue:messagePurpose.${g.purpose}`)}</h3>
-              <ul className="grid gap-3 lg:grid-cols-2">
+              <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
                 {g.items.map((tpl) => {
                   const Icon = CHANNEL_ICON[tpl.channel]
                   return (

@@ -1,6 +1,9 @@
 {
   "appName": "RealSpec CRM",
   "actions": {
+    "showMore_one": "மேலும் {{count}} காட்டு",
+    "showMore_other": "மேலும் {{count}} காட்டு",
+    "showLess": "குறைவாகக் காட்டு",
     "save": "சேமி",
     "cancel": "ரத்து",
     "close": "மூடு",

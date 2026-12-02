@@ -83,6 +83,9 @@ test('a manual property needs the essentials before it saves', async ({ page, co
 test('the list reads plain words, switches views and tabs, and bulk-changes status with Undo', async ({ page, consoleProblems }) => {
   await page.goto('/properties')
   await switchTo(page, 'role-admin')
+  // the page opens on the table (owner's choice); this walk starts from the cards
+  await expect(page.locator('main table')).toBeVisible()
+  await page.getByRole('group', { name: /view/i }).getByRole('button', { name: /cards/i }).click()
   await expect(page.getByTestId('property-card').first()).toBeVisible()
 
   await page.getByRole('searchbox').or(page.getByRole('textbox', { name: /search/i })).first().fill('3BHK Whitefield under 1.5 Cr')
@@ -132,6 +135,7 @@ test('the list reads plain words, switches views and tabs, and bulk-changes stat
   // an executive: no delete, no export; status is locked when a selected listing is someone else's
   await switchTo(page, 'profile-u-arjun')
   await page.goto('/properties')
+  await page.getByRole('group', { name: /view/i }).getByRole('button', { name: /cards/i }).click()
   const sneha = page.getByTestId('property-card').filter({ hasText: 'Marina Vista' })
   await sneha.getByTestId('property-card-select').click()
   await expect(bar.getByRole('button', { name: /delete/i })).toHaveCount(0)

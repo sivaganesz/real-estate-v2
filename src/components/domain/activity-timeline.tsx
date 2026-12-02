@@ -11,6 +11,7 @@ import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { EmptyActivity } from '@/components/illustrations'
 import { EmptyState } from '@/components/shared/empty-state'
+import { ShowMoreButton, useShowMore } from '@/components/shared/show-more'
 import { Timeline, type TimelineItem } from '@/components/shared/timeline'
 import type { Activity, ActivityKind, EntityRef, PipelineStageKey } from '@/domain/types'
 import { useDb } from '@/hooks/use-db'
@@ -32,7 +33,8 @@ const ICON: Partial<Record<ActivityKind, [LucideIcon, Tone]>> = {
   'settings.changed': [Settings, 'neutral'],
 }
 
-export function ActivityTimeline({ refTo, activities, limit = 50, className }: { refTo?: EntityRef; activities?: Activity[]; limit?: number; className?: string }) {
+/** `limit` caps how many entries are read; `step` is how many show at first and per "Show more" (long histories never stretch the page). */
+export function ActivityTimeline({ refTo, activities, limit = 50, step = 8, className }: { refTo?: EntityRef; activities?: Activity[]; limit?: number; step?: number; className?: string }) {
   const { t, i18n } = useTranslation(['activity', 'catalogue', 'domain'])
   const all = useDb((db) => db.activities)
   const users = useDb((db) => db.users)
@@ -70,10 +72,14 @@ export function ActivityTimeline({ refTo, activities, limit = 50, className }: {
       }
     })
   }, [activities, all, refTo, limit, now, t, i18n.language, users])
+  const page = useShowMore(items, step)
   return (
-    <Timeline
-      items={items} className={className}
-      empty={<EmptyState compact illustration={EmptyActivity} title={t('domain:timeline.emptyTitle')} body={t('domain:timeline.emptyBody')} />}
-    />
+    <div className={className}>
+      <Timeline
+        items={page.shown}
+        empty={<EmptyState compact illustration={EmptyActivity} title={t('domain:timeline.emptyTitle')} body={t('domain:timeline.emptyBody')} />}
+      />
+      <ShowMoreButton rest={page.rest} onMore={page.more} onLess={page.less} />
+    </div>
   )
 }
