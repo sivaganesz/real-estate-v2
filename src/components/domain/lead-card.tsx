@@ -83,7 +83,7 @@ export function LeadCard({ lead, compact, reason, more, matches, onOpen, classNa
       </div>
       <div className="flex flex-wrap items-center gap-1.5">
         <TemperaturePill value={f.temperature} />
-        <StagePill stage={lead.stage} />
+        <StagePill stage={lead.stage} clientId={lead.clientId} />
         {budget && <span className="inline-flex h-5 items-center rounded-full bg-muted px-2 text-meta font-medium tabular-nums">{budget}</span>}
         {lead.isNri && <span className="inline-flex h-5 items-center rounded-full bg-info-soft px-2 text-meta font-medium text-info">{t('domain:lead.nri')}</span>}
       </div>

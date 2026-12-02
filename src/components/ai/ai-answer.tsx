@@ -86,7 +86,7 @@ export function ResultList({ kind, ids, onNavigate }: { kind: EntityKind; ids: I
       const l = db.leads.find((x) => x.id === id)
       if (!l) return null
       const s = leadScore(l, { properties: db.properties, settings: db.settings, now })
-      return { ref, title: l.name, avatar: l.name, sub: l.requirement.localities[0] ?? l.requirement.cities[0] ?? '', pill: <StagePill stage={l.stage} short />, ring: s.score, ringKind: 'score' as const }
+      return { ref, title: l.name, avatar: l.name, sub: l.requirement.localities[0] ?? l.requirement.cities[0] ?? '', pill: <StagePill stage={l.stage} clientId={l.clientId} short />, ring: s.score, ringKind: 'score' as const }
     }
     if (kind === 'property') {
       const p = db.properties.find((x) => x.id === id)

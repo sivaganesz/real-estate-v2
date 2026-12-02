@@ -151,7 +151,7 @@ export function StalledDealsPanel({ stalled, now, value, ownerName, open, onOpen
                           {t('pipeline:ai.overdue', { days: s.days, target: s.target })} · {inrShort(value(s.lead.id))}
                         </p>
                       </div>
-                      <StagePill stage={s.lead.stage} short />
+                      <StagePill stage={s.lead.stage} clientId={s.lead.clientId} short />
                     </div>
                     <p className="flex items-start gap-1.5 text-meta">
                       <Lightbulb className="mt-0.5 size-3.5 shrink-0 text-ai" aria-hidden="true" />

@@ -44,7 +44,7 @@ export function PipelineList({ deals, stages, now, sort, onSort, onMove, onOpen,
         </span>
       ),
     },
-    { key: 'stage', header: t('pipeline:list.stage'), sortable: true, cell: (d) => <StagePill stage={d.lead.stage} /> },
+    { key: 'stage', header: t('pipeline:list.stage'), sortable: true, cell: (d) => <StagePill stage={d.lead.stage} clientId={d.lead.clientId} /> },
     { key: 'value', header: t('pipeline:list.value'), sortable: true, align: 'right', cell: (d) => <span className="font-semibold tabular-nums">{d.value ? inrShort(d.value) : '—'}</span> },
     {
       key: 'owner', header: t('pipeline:list.owner'), hideBelow: 'lg',

@@ -107,7 +107,7 @@ export function LeadsTable({ rows, sort, onSort, selected, onSelectedChange, den
     {
       // below lg (tablet) the short stage name keeps the key columns inside the card without sideways scrolling
       key: 'stage', header: t('leads:col.stage'),
-      cell: (r) => <><StagePill stage={r.lead.stage} className="max-lg:hidden" /><StagePill stage={r.lead.stage} short className="lg:hidden" /></>,
+      cell: (r) => <><StagePill stage={r.lead.stage} clientId={r.lead.clientId} className="max-lg:hidden" /><StagePill stage={r.lead.stage} clientId={r.lead.clientId} short className="lg:hidden" /></>,
     },
     {
       key: 'budget', header: t('leads:col.budget'), align: 'right', hideBelow: 'lg',

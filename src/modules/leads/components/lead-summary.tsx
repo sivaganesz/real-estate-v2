@@ -97,7 +97,7 @@ export function LeadHeroCard({ lead, score, temperature, priority, ownerName }: 
           <p className="text-meta text-muted-foreground tabular-nums">{lead.id}</p>
           <div className="mt-1 flex flex-wrap gap-1.5">
             <TemperaturePill value={temperature} />
-            <StagePill stage={lead.stage} />
+            <StagePill stage={lead.stage} clientId={lead.clientId} />
             <PriorityPill value={priority} />
           </div>
         </div>

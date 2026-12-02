@@ -102,7 +102,7 @@ export default function TasksPage() {
       return lead ? (
         <span className="flex min-w-0 items-center gap-2">
           <Link to={paths.lead(lead.id)} className="truncate hover:underline">{lead.name}</Link>
-          <StagePill stage={lead.stage} short />
+          <StagePill stage={lead.stage} clientId={lead.clientId} short />
         </span>
       ) : <span>{key}</span>
     }

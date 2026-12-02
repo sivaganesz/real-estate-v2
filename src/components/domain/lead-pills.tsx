@@ -4,7 +4,8 @@
  */
 import { AlarmClock, Clock } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import type { LeadSource, PipelineStageKey, Priority, Temperature } from '@/domain/types'
+import type { ID, LeadSource, PipelineStageKey, Priority, Temperature } from '@/domain/types'
+import { useDb } from '@/hooks/use-db'
 import { DotBadge, ToneBadge } from '@/components/shared/badges'
 import { priorityTone, stageTone, temperatureTone } from '@/lib/tones'
 import { cn } from '@/lib/utils'
@@ -15,9 +16,20 @@ export function TemperaturePill({ value, className }: { value: Temperature; clas
   return <ToneBadge classes={c} icon={c.icon} className={className}>{t(`temperature.${value}`)}</ToneBadge>
 }
 
-export function StagePill({ stage, short, className }: { stage: PipelineStageKey; short?: boolean; className?: string }) {
-  const { t } = useTranslation('catalogue')
-  return <DotBadge classes={stageTone[stage]} className={className}>{t(short ? `stageShort.${stage}` : `stage.${stage}`)}</DotBadge>
+/**
+ * The lead's stage. A won lead whose client is still on the journey after booking also shows where the client is
+ * ("Converted · Agreement"), so a deal at agreement, loan or registration is not read as finished.
+ */
+export function StagePill({ stage, short, clientId, className }: { stage: PipelineStageKey; short?: boolean; clientId?: ID; className?: string }) {
+  return <DotBadge classes={stageTone[stage]} className={className}><StageText stage={stage} short={short} clientId={clientId} /></DotBadge>
+}
+
+/** The stage label alone (with the client's step for a won lead), for places that draw their own dot. */
+export function StageText({ stage, short, clientId }: { stage: PipelineStageKey; short?: boolean; clientId?: ID }) {
+  const { t } = useTranslation(['catalogue', 'clients'])
+  const client = useDb((db) => (stage === 'converted' && clientId ? db.clients.find((c) => c.id === clientId)?.status : undefined))
+  const label = t(short ? `catalogue:stageShort.${stage}` : `catalogue:stage.${stage}`)
+  return <>{client && client !== 'converted' ? `${label} · ${t(`clients:status.${client}`)}` : label}</>
 }
 
 export function SourcePill({ source, className }: { source: LeadSource; className?: string }) {

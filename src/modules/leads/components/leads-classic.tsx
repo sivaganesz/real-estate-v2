@@ -12,7 +12,7 @@ import { useAISelection } from '@/ai/context'
 import { paths } from '@/app/paths'
 import { askAssistant } from '@/components/ai/chat-store'
 import { VoiceButton } from '@/components/ai/voice-button'
-import { StagePill } from '@/components/domain/lead-pills'
+import { StagePill, StageText } from '@/components/domain/lead-pills'
 import { ScoreRing } from '@/components/shared/progress-ring'
 import { UserAvatar } from '@/components/shared/user-avatar'
 import { Button } from '@/components/ui/button'
@@ -149,7 +149,7 @@ export function LeadsClassic({ rows, now, empty }: { rows: LeadRow[]; now: Date;
                       <span className="flex w-36 shrink-0 flex-col items-end gap-1 text-right text-meta">
                         <span className="inline-flex items-center gap-1.5 text-foreground">
                           <span aria-hidden="true" className={cn('size-1.5 rounded-full', stageTone[l.stage].solid)} />
-                          {t(`catalogue:stage.${l.stage}`)}
+                          <StageText stage={l.stage} clientId={l.clientId} />
                         </span>
                         <span className="tabular-nums">{followUp(r)}</span>
                       </span>
@@ -207,7 +207,7 @@ export function LeadProfileCard({ row: r, now }: { row: LeadRow; now: Date }) {
           <p className="truncate text-meta text-muted-foreground">
             {[l.qualification.buyerPurpose ? t(`catalogue:buyerPurpose.${l.qualification.buyerPurpose}`) : '', clsLabel(r.cls), r.ownerName ?? ''].filter(Boolean).join(' · ')}
           </p>
-          <StagePill stage={l.stage} className="mt-1.5" />
+          <StagePill stage={l.stage} clientId={l.clientId} className="mt-1.5" />
         </div>
         <Button asChild variant="secondary" size="sm" className="shrink-0">
           <Link to={paths.lead(l.id)} data-testid="profile-open">{t('leads:classic.open')}<ArrowUpRight /></Link>

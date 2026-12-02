@@ -7,6 +7,7 @@ import { ArrowUpRight, Download } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { paths } from '@/app/paths'
+import { StagePill } from '@/components/domain/lead-pills'
 import { NoResults } from '@/components/illustrations'
 import { DotBadge } from '@/components/shared/badges'
 import { Drawer } from '@/components/shared/drawer'
@@ -16,7 +17,7 @@ import { Button } from '@/components/ui/button'
 import type { DB } from '@/domain/types'
 import { usePermission } from '@/hooks/use-permission'
 import { fmtDate, inrShort } from '@/lib/format'
-import { propertyStatusTone, stageTone } from '@/lib/tones'
+import { propertyStatusTone } from '@/lib/tones'
 import { drillLeads, drillProperties, isPropertyDrill, type Drill, type ReportData } from '../lib/report-data'
 import { csvFileName, toCsv } from '../lib/csv'
 import { downloadText } from './download'
@@ -76,7 +77,7 @@ export function DrillDrawer({ drill, onClose, data, db, now }: { drill: Drill | 
                     <Link to={paths.lead(l.id)} className="block truncate text-sm font-medium hover:underline">{l.name}</Link>
                     <p className="truncate text-meta text-muted-foreground">{[t(`catalogue:source.${l.source}`), fmtDate(l.createdAt, i18n.language)].join(' · ')}</p>
                   </div>
-                  <DotBadge classes={stageTone[l.stage]}>{t(`catalogue:stageShort.${l.stage}`)}</DotBadge>
+                  <StagePill stage={l.stage} clientId={l.clientId} short />
                   <span className="hidden w-20 text-right text-sm font-semibold tabular-nums sm:inline">{inrShort(l.deal?.value ?? l.requirement.budgetMax)}</span>
                   {o ? <UserAvatar name={o.name} size="xs" /> : <span className="size-6" />}
                 </li>

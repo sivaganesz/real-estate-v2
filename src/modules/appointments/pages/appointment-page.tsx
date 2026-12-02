@@ -205,7 +205,7 @@ function Detail({ a, onDeleted }: { a: Appointment; onDeleted: () => void }) {
                 <div className="min-w-0 flex-1">
                   <Link to={paths.lead(lead.id)} className="block truncate text-base font-semibold hover:underline" data-testid="lead-link">{lead.name}</Link>
                   <p className="text-meta text-muted-foreground tabular-nums">{phoneDisplay(lead.phone)}</p>
-                  <StagePill stage={lead.stage} className="mt-1.5" />
+                  <StagePill stage={lead.stage} clientId={lead.clientId} className="mt-1.5" />
                 </div>
               </div>
               <ContactActions lead={lead} className="mt-3 flex-wrap" labels />
