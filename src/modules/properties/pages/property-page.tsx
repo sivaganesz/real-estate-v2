@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams } from 'react-router'
 import { paths } from '@/app/paths'
 import { ActivityTimeline } from '@/components/domain/activity-timeline'
+import { BookingCard } from '@/components/domain/booking-card'
 import { AppointmentCard } from '@/components/domain/appointment-card'
 import { LeadSelect } from '@/components/domain/lead-select'
 import { MatchList, useMatchActions } from '@/components/domain/match-list'
@@ -69,6 +70,8 @@ export default function PropertyPage() {
       appointments: visible.appointments(db, user).filter((a) => a.propertyIds.includes(p.id)).sort((a, b) => b.start.localeCompare(a.start)),
       attention: attentionFor(p, db, now),
       creator: db.users.find((u) => u.id === p.createdBy),
+      // the client booking this property (Clients page): the live booking first, else the latest cancelled one
+      booking: db.clients.filter((c) => c.propertyId === p.id).sort((a, b) => Number(a.status === 'cancelled') - Number(b.status === 'cancelled') || b.bookedAt.localeCompare(a.bookedAt))[0],
     }
   }, [p, db, user, now])
 
@@ -149,6 +152,7 @@ export default function PropertyPage() {
         </div>
 
         <aside className="flex min-w-0 flex-col gap-5">
+          {data.booking && <BookingCard client={data.booking} show="client" />}
           {editable && <ModuleAssistant module="propertyEdit" propertyId={p.id} />}
           <SectionCard
             title={t('properties:detail.matched', { count: data.matches.length })} icon={Target} data-testid="matched-leads"

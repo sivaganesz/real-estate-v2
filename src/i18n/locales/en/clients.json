@@ -117,6 +117,13 @@
     "bankStatements": "Bank statements (6 months)"
   },
   "booking": {
+    "client": "Client",
+    "lead": "Lead",
+    "openClient": "Open client",
+    "cancelled": "This booking was cancelled. The lead is marked lost and the property is available again.",
+    "noProperty": "Not in our inventory",
+    "docs": "Documents",
+    "docsValue": "{{verified}} of {{total}} verified",
     "title": "Booking",
     "property": "Property",
     "value": "Deal value",

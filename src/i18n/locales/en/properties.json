@@ -443,6 +443,7 @@
     "descriptionUsed": "Description updated"
   },
   "status": {
+    "heldBy": "Set by the booking of {{name}}: change it from the client or the lead",
     "label": "Availability",
     "change": "Availability: {{status}}. Change",
     "changed": "Marked {{status}}",

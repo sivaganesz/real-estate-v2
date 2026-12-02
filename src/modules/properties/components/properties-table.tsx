@@ -8,6 +8,7 @@ import { AvailabilityPill } from '@/components/domain/property-pills'
 import { DataTable, type Column, type TableSort } from '@/components/shared/data-table'
 import { Button } from '@/components/ui/button'
 import type { Property } from '@/domain/types'
+import { useDb } from '@/hooks/use-db'
 import { usePermission } from '@/hooks/use-permission'
 import { inrShort, num } from '@/lib/format'
 import { configLabel } from '@/lib/matching'
@@ -30,6 +31,9 @@ export function PropertiesTable({ rows, matchCounts, selected, onSelectedChange,
   const { t } = useTranslation(['properties', 'catalogue'])
   const navigate = useNavigate()
   const { can, explain } = usePermission()
+  // who booked it: the live client booking on each property (Clients page), shown under Booked / Sold
+  const clients = useDb((db) => db.clients)
+  const bookedBy = new Map(clients.filter((c) => c.propertyId && c.status !== 'cancelled').map((c) => [c.propertyId!, c]))
   const columns: Column<Property>[] = [
     {
       key: 'title', header: t('properties:table.property'), cell: (p) => {
@@ -81,7 +85,19 @@ export function PropertiesTable({ rows, matchCounts, selected, onSelectedChange,
     { key: 'price', header: t('properties:table.price'), align: 'right', sortable: true, cell: (p) => <span className="font-semibold whitespace-nowrap tabular-nums">{p.price ? inrShort(p.price) : t('domain:property.onRequest')}</span> },
     { key: 'ppsf', header: t('properties:table.ppsf'), align: 'right', hideBelow: 'lg', cell: (p) => <span className="text-muted-foreground tabular-nums">{pricePerSqft(p) ? `₹${num(pricePerSqft(p))}` : ''}</span> },
     { key: 'matches', header: t('properties:table.matches'), align: 'right', hideBelow: 'md', cell: (p) => <MatchCount property={p} count={matchCounts.get(p.id) ?? null} variant="cell" /> },
-    { key: 'status', header: t('properties:table.status'), cell: (p) => <AvailabilityPill status={p.status} /> },
+    {
+      key: 'status', header: t('properties:table.status'), cell: (p) => {
+        const c = (p.status === 'booked' || p.status === 'sold') ? bookedBy.get(p.id) : undefined
+        return (
+          <span className="flex flex-col items-start gap-0.5">
+            <AvailabilityPill status={p.status} />
+            {c && (can('client.view', c)
+              ? <Link to={paths.client(c.id)} onClick={(e) => e.stopPropagation()} className="max-w-36 truncate text-meta text-muted-foreground hover:text-foreground hover:underline" data-testid="property-booked-by">{c.name}</Link>
+              : <span className="max-w-36 truncate text-meta text-muted-foreground" data-testid="property-booked-by">{c.name}</span>)}
+          </span>
+        )
+      },
+    },
     {
       key: 'health', header: t('properties:table.health'), hideBelow: 'xl', cell: (p) => {
         const s = listingScore(p).score

@@ -1,15 +1,25 @@
 /**
  * Property writes. Status changes emit property.statusChanged (E12: owners of interested leads are told);
- * delete cascades over shortlists, deals and site visits (E13) and can be undone for 10 s.
+ * delete cascades over shortlists, deals and site visits (E13) and can be undone for 10 s. While a lead holds the
+ * property in a live booking (Booked / Converted), its status follows that booking (effects BOOKING_SYNC) and cannot be
+ * changed by hand: change the booking from the client or the lead instead.
  */
 import { current } from 'immer'
 import type { FieldMetaMap, ID, Origin, Property, PropertyInput, PropertyStatus } from '@/domain/types'
 import { categoryOf } from '@/domain/catalogue'
 import { toE164 } from '@/lib/phone'
-import { assertValid, validateProperty } from '@/lib/validation'
+import { ValidationError, assertValid, validateProperty } from '@/lib/validation'
 import { assertActorCan } from './core/actor'
 import { commit, must, type Tx } from './core/commit'
 import { setPropertyStatus as setStatusOnDraft } from './core/effects'
+
+/** The lead whose live booking (Booked / Converted) holds this property, if any. */
+export const bookingHolder = (db: Pick<Tx['db'], 'leads'>, propertyId: ID) =>
+  db.leads.find((l) => l.deal?.propertyId === propertyId && (l.stage === 'booked' || l.stage === 'converted'))
+
+function assertNotHeld(tx: Tx, p: Property, status: PropertyStatus) {
+  if (p.status !== status && bookingHolder(tx.db, p.id)) throw new ValidationError([{ field: 'status', key: 'bookingHeld' }])
+}
 
 /** Inserts a property on the draft and emits property.created. Shared with imports. */
 export function insertProperty(tx: Tx, input: PropertyInput): ID {
@@ -59,7 +69,10 @@ export function updateProperty(id: ID, patch: PropertyPatch, opts: { via?: Origi
       p.updatedAt = tx.now
       tx.emit({ type: 'property.updated', id, fields })
     }
-    if (status) setStatusOnDraft(tx, p, status)
+    if (status) {
+      assertNotHeld(tx, p, status)
+      setStatusOnDraft(tx, p, status)
+    }
     return fields
   }, { via: opts.via, undoable: opts.undoable })
 }
@@ -69,6 +82,7 @@ export function changePropertyStatus(id: ID, status: PropertyStatus, hold: { hel
   return commit('property.status', (tx) => {
     const p = must(tx.db.properties, id, 'property')
     assertActorCan(tx.actor, 'property.edit', p, tx.db)
+    assertNotHeld(tx, p, status)
     setStatusOnDraft(tx, p, status)
     if (status === 'onHold') {
       p.heldUntil = hold.heldUntil
@@ -103,7 +117,8 @@ export function changePropertiesStatus(ids: ID[], status: PropertyStatus) {
     for (const id of ids) {
       const p = must(tx.db.properties, id, 'property')
       assertActorCan(tx.actor, 'property.edit', p, tx.db)
-      if (p.status === status) continue
+      // a property held by a live booking keeps the status the booking gives it
+      if (p.status === status || bookingHolder(tx.db, p.id)) continue
       setStatusOnDraft(tx, p, status)
       changed++
     }

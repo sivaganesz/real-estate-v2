@@ -1,24 +1,11 @@
 /** Client status pill (journey colour + dot + word) and the five-step journey bar used in the list and the page. */
 import { useTranslation } from 'react-i18next'
-import { DotBadge } from '@/components/shared/badges'
 import type { Client } from '@/domain/types'
-import { TONE, stageTone, type ToneClasses } from '@/lib/tones'
+import { CLIENT_STATUS_TONE as STATUS_TONE } from '@/components/domain/client-status-pill'
 import { cn } from '@/lib/utils'
 import { CLIENT_FLOW, flowStep } from '../lib/client-queries'
 
-const STATUS_TONE: Record<Client['status'], ToneClasses> = {
-  booked: stageTone.booked,
-  agreement: stageTone.negotiation,
-  loanProcessing: TONE.warning,
-  registered: TONE.info,
-  converted: stageTone.converted,
-  cancelled: stageTone.lost,
-}
-
-export function ClientStatusPill({ status, className }: { status: Client['status']; className?: string }) {
-  const { t } = useTranslation('clients')
-  return <DotBadge classes={STATUS_TONE[status]} className={className}>{t(`status.${status}`)}</DotBadge>
-}
+export { ClientStatusPill } from '@/components/domain/client-status-pill'
 
 export function JourneyBar({ status, className }: { status: Client['status']; className?: string }) {
   const { t } = useTranslation('clients')

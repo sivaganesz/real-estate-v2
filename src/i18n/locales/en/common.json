@@ -43,6 +43,7 @@
   "required": "Required",
   "count": "{{count}}",
   "validation": {
+    "bookingHeld": "This property is part of a live booking. Change the booking from the client or the lead instead.",
     "required": "Required",
     "phoneOrEmail": "Add a phone number or an email",
     "invalidPhone": "Enter a 10-digit Indian mobile number",

@@ -1,10 +1,11 @@
 /**
  * Change a property's status from its page: Available / On hold (until a date) / Booked / Sold. Booked and Sold ask
  * first and say what happens: the property leaves every match list at once and the owners of leads that shortlisted it
- * (or have a visit booked) are notified (E12). Every change can be undone for a few seconds.
+ * (or have a visit booked) are notified (E12). Every change can be undone for a few seconds. While a live booking holds
+ * the property (a lead Booked / Converted on it), the status follows that booking and is shown locked, with who holds it.
  */
 import { useMemo, useState } from 'react'
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, Lock } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { AvailabilityPill } from '@/components/domain/property-pills'
 import { ConfirmDialog } from '@/components/shared/confirm-dialog'
@@ -20,7 +21,7 @@ import { addDaysToDay, localDay } from '@/lib/dates'
 import { linkedLeads } from '@/lib/property'
 import { propertyStatusTone } from '@/lib/tones'
 import { cn } from '@/lib/utils'
-import { changePropertyStatus } from '@/services/properties'
+import { bookingHolder, changePropertyStatus } from '@/services/properties'
 
 export function StatusControl({ p, editable }: { p: Property; editable: boolean }) {
   const { t } = useTranslation(['properties', 'catalogue'])
@@ -31,6 +32,17 @@ export function StatusControl({ p, editable }: { p: Property; editable: boolean 
   const [until, setUntil] = useState(() => addDaysToDay(localDay(now), 3))
   const affected = useMemo(() => linkedLeads(p.id, { leads, appointments }, now).filter((l) => l.lead.deal?.propertyId !== p.id && (l.shortlisted || l.upcomingVisitIds.length)), [p.id, leads, appointments, now])
 
+  const holder = bookingHolder({ leads }, p.id)
+  if (holder) {
+    const why = t('properties:status.heldBy', { name: holder.name })
+    return (
+      <span className="inline-flex items-center gap-1.5" title={why} data-testid="property-status-locked">
+        <AvailabilityPill status={p.status} />
+        <Lock className="size-3.5 text-muted-foreground" aria-hidden="true" />
+        <span className="sr-only">{why}</span>
+      </span>
+    )
+  }
   if (!editable) return <AvailabilityPill status={p.status} />
   const apply = (status: PropertyStatus) => {
     try {

@@ -32,6 +32,7 @@ import { ClassificationCard, LeadHeroCard, RequirementCard } from '../components
 import { LeadTabs, type LeadTabKey } from '../components/lead-tabs'
 import { useNavigate } from 'react-router'
 import { ModuleAssistant } from '@/components/ai/module-assistant'
+import { BookingCard } from '@/components/domain/booking-card'
 
 const TABS: LeadTabKey[] = ['activity', 'matches', 'appointments', 'tasks', 'assignments']
 
@@ -67,6 +68,8 @@ export default function LeadPage() {
       next: suggestNext(lead, { appointments: db.appointments, tasks: db.tasks, properties: db.properties, settings: db.settings, now }),
       aging: contactAging(lead, db.settings.sla, now),
       owner: db.users.find((u) => u.id === lead.ownerId)?.name,
+      // the one client record of this lead's booking (Clients page), shown as the Booking card
+      client: db.clients.find((c) => c.id === lead.clientId) ?? db.clients.find((c) => c.leadId === lead.id),
     }
   }, [lead, db, now])
 
@@ -115,6 +118,7 @@ export default function LeadPage() {
           </aside>
           <div className="flex min-w-0 flex-col gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 xl:row-span-1">
             <StageSteps lead={lead} />
+            {facts.client && <BookingCard client={facts.client} show="property" />}
             {qualUnderStage && <QualificationCard lead={lead} />}
             <NextActionCard lead={lead} next={facts.next} />
             <QuickActions lead={lead} onMatches={goMatches} />

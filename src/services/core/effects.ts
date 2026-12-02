@@ -6,7 +6,8 @@
  *  E2  lead.created → owner (self / chosen / auto-assign), duplicate alert
  *  E3  lead.assigned → assignment record, move open tasks + future appointments, notify, first-call task, round-robin cursor
  *  E4  lead.contacted → last/first contact, new → contacted, responded, no-answer retry task
- *  E5  lead.stageChanged → stage history; lost cancels work; booked books the property + client + docs task; converted sells
+ *  E5  lead.stageChanged → stage history; lost cancels work; booked books the property + client + docs task; converted
+ *      moves the client on; leaving booked / converted cancels the client and frees the property (BOOKING_SYNC below)
  *  E6  appointment.created → site visit moves the stage and shortlists; notify the owner
  *  E7  appointment.completed → visited / liked, post-visit call, ready-to-book alert
  *  E8  appointment.noShow / cancelled → reschedule task
@@ -19,6 +20,7 @@
  *  E15 user.availabilityChanged → on leave: ask the manager to reassign
  *  E16 import.completed → notify importer and admins (assignment notices batched)
  *  E17 client.created → link on the lead
+ *  E19 client.updated (status) → the lead's stage and the property's status follow the client (BOOKING_SYNC below)
  *  E18 settings.changed → audit activity (E1)
  */
 import type { Draft } from 'immer'
@@ -337,6 +339,42 @@ function onLeadContacted(tx: Tx, e: EventOf<'lead.contacted'>) {
 
 const DEFAULT_CLIENT_DOCS = ['PAN card', 'Aadhaar card', 'Booking form', 'Token receipt', 'Bank statement (6 months)']
 
+/*
+ * BOOKING_SYNC — one booking, three records (lead, client, property), always in step:
+ *
+ *   client status                 lead stage    property
+ *   booked                        booked        booked
+ *   agreement · loanProcessing    converted     booked      (the sale is closed; the paperwork runs on the client)
+ *   registered · converted        converted     sold        (sold once the sale is registered)
+ *   cancelled                     lost          available   (unless another live booking holds it)
+ *
+ * The client journey drives it from the Clients page (E19); pipeline moves on the lead drive it from the other side (E5).
+ */
+const isDealStage = (s: PipelineStageKey) => s === 'booked' || s === 'converted'
+const LEAD_STAGE_FOR: Record<Client['status'], PipelineStageKey> = {
+  booked: 'booked', agreement: 'converted', loanProcessing: 'converted', registered: 'converted', converted: 'converted', cancelled: 'lost',
+}
+const PROPERTY_STATUS_FOR: Record<Client['status'], PropertyStatus | null> = {
+  booked: 'booked', agreement: 'booked', loanProcessing: 'booked', registered: 'sold', converted: 'sold', cancelled: null,
+}
+const clientOfLead = (tx: Tx, lead: D<Lead>): D<Client> | undefined =>
+  lead.clientId ? tx.db.clients.find((c) => c.id === lead.clientId) : tx.db.clients.find((c) => c.leadId === lead.id)
+
+/** Back to available, unless another lead's live booking (booked / converted with this property) still holds it. */
+function releaseProperty(tx: Tx, lead: D<Lead>, p: D<Property> | undefined) {
+  if (!p || (p.status !== 'booked' && p.status !== 'sold')) return
+  const heldElsewhere = tx.db.leads.some((l) => l.id !== lead.id && l.deal?.propertyId === p.id && isDealStage(l.stage))
+  if (!heldElsewhere) setPropertyStatus(tx, p, 'available')
+}
+
+/** The property status the booking calls for (BOOKING_SYNC), or release it when the booking is cancelled. */
+function syncProperty(tx: Tx, lead: D<Lead>, client: D<Client> | undefined, p: D<Property> | undefined) {
+  if (!p) return
+  const want = client ? PROPERTY_STATUS_FOR[client.status] : lead.stage === 'converted' ? 'sold' : lead.stage === 'booked' ? 'booked' : null
+  if (want) setPropertyStatus(tx, p, want)
+  else releaseProperty(tx, lead, p)
+}
+
 function onStageChanged(tx: Tx, e: EventOf<'lead.stageChanged'>) {
   const lead = leadOf(tx, e.leadId)
   if (!lead) return
@@ -344,6 +382,16 @@ function onStageChanged(tx: Tx, e: EventOf<'lead.stageChanged'>) {
   lead.stageHistory.push({ stage: e.to, at: tx.now, by: actorId(tx) })
   lead.updatedAt = tx.now
   const property = propertyOf(tx, lead.deal?.propertyId)
+  // a booking that is undone (back to an earlier stage, or lost): the client is cancelled and the property freed
+  const wasDeal = isDealStage(e.from)
+  if (wasDeal && !isDealStage(e.to)) {
+    const client = clientOfLead(tx, lead)
+    if (client && client.status !== 'cancelled') {
+      client.status = 'cancelled'
+      client.updatedAt = tx.now
+    }
+    releaseProperty(tx, lead, property)
+  }
 
   if (e.to === 'lost') {
     for (const t of tx.db.tasks) if (t.leadId === lead.id && t.status === 'open') t.status = 'cancelled'
@@ -359,9 +407,8 @@ function onStageChanged(tx: Tx, e: EventOf<'lead.stageChanged'>) {
   if (e.to === 'booked') {
     lead.deal ??= {}
     lead.deal.bookedAt ??= tx.now
-    if (property) setPropertyStatus(tx, property, 'booked')
     const ownerId = lead.ownerId ?? (isSystem(tx.actor) ? null : tx.actor.id)
-    let client = lead.clientId ? tx.db.clients.find((c) => c.id === lead.clientId) : undefined
+    let client = clientOfLead(tx, lead)
     if (!client && ownerId) {
       const c: Client = {
         id: tx.id('CL'), leadId: lead.id, name: lead.name, phone: lead.phone, email: lead.email, ownerId,
@@ -373,10 +420,14 @@ function onStageChanged(tx: Tx, e: EventOf<'lead.stageChanged'>) {
       tx.db.clients.push(c)
       client = tx.db.clients[tx.db.clients.length - 1]
       tx.emit({ type: 'client.created', id: c.id })
-    } else if (client) {
+    } else if (client && client.status !== 'booked') {
       client.status = 'booked'
       client.updatedAt = tx.now
     }
+    if (client && !lead.clientId) lead.clientId = client.id
+    syncProperty(tx, lead, client, property)
+    // stepping back from Converted to Booked is not a new booking: no second documents task or booking alert
+    if (wasDeal) return notifyStage(tx, lead, e)
     if (ownerId) {
       addTask(tx, {
         title: `Collect booking documents from ${lead.name}`, type: 'document', ownerId, leadId: lead.id, clientId: client?.id,
@@ -391,14 +442,20 @@ function onStageChanged(tx: Tx, e: EventOf<'lead.stageChanged'>) {
   }
 
   if (e.to === 'converted') {
-    const client = lead.clientId ? tx.db.clients.find((c) => c.id === lead.clientId) : undefined
-    if (client) {
+    const client = clientOfLead(tx, lead)
+    // marked won on the lead: a client still at Booked (or a cancelled one) goes to Converted; one already further
+    // along the journey (agreement, loan, registration) keeps its step
+    if (client && (client.status === 'booked' || client.status === 'cancelled')) {
       client.status = 'converted'
       client.updatedAt = tx.now
     }
-    if (property) setPropertyStatus(tx, property, 'sold')
+    syncProperty(tx, lead, client, property)
   }
 
+  notifyStage(tx, lead, e)
+}
+
+function notifyStage(tx: Tx, lead: D<Lead>, e: EventOf<'lead.stageChanged'>) {
   if (lead.ownerId && lead.ownerId !== actorId(tx)) {
     notify(tx, lead.ownerId, 'stageChanged', { name: lead.name, stage: e.to, from: e.from }, { ref: leadRef(lead.id) })
   }
@@ -569,6 +626,26 @@ function onClientCreated(tx: Tx, e: EventOf<'client.created'>) {
   if (c && lead) lead.clientId = c.id
 }
 
+/** E19: the client journey moves the lead's stage and the property's status (BOOKING_SYNC). */
+function onClientUpdated(tx: Tx, e: EventOf<'client.updated'>) {
+  if (!e.fields.includes('status') && !e.fields.includes('propertyId')) return
+  const c = tx.db.clients.find((x) => x.id === e.id)
+  const lead = leadOf(tx, c?.leadId)
+  if (!c || !lead) return
+  // the booking's property lives on the lead's deal too: keep them the same record
+  if (c.propertyId && lead.deal?.propertyId !== c.propertyId) {
+    lead.deal = { ...lead.deal, propertyId: c.propertyId }
+    lead.updatedAt = tx.now
+  }
+  const to = LEAD_STAGE_FOR[c.status]
+  if (lead.stage !== to) {
+    if (to === 'lost') lead.lost = { reason: 'other', note: 'Booking cancelled', at: tx.now, by: actorId(tx) }
+    else if (lead.stage === 'lost') lead.lost = undefined
+    moveStage(tx, lead, to)
+  }
+  if (c.status !== 'cancelled') syncProperty(tx, lead, c, propertyOf(tx, c.propertyId))
+}
+
 /** Runs E1 and the event's own effects. */
 export function handleEvent(tx: Tx, e: DomainEvent): void {
   const act = activityFor(tx, e)
@@ -591,6 +668,7 @@ export function handleEvent(tx: Tx, e: DomainEvent): void {
     case 'user.availabilityChanged': return onAvailabilityChanged(tx, e)
     case 'import.completed': return onImportCompleted(tx, e)
     case 'client.created': return onClientCreated(tx, e)
+    case 'client.updated': return onClientUpdated(tx, e)
     default: return undefined
   }
 }
