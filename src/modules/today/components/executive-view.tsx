@@ -11,7 +11,6 @@ import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 import { paths } from '@/app/paths'
 import { askAssistant } from '@/components/ai/chat-store'
-import { DemoAIBadge } from '@/components/ai/demo-ai-badge'
 import { ModuleAssistant } from '@/components/ai/module-assistant'
 import { Button } from '@/components/ui/button'
 import { OPEN_STAGES } from '@/domain/catalogue'
@@ -22,7 +21,7 @@ import { cn } from '@/lib/utils'
 import { telLink } from '@/lib/whatsapp'
 import { executiveBriefFacts, executiveToday, type TodayItem } from '@/services/queries/today'
 import { visible } from '@/services/queries/visibility'
-import { executiveBrief, greetingKey } from '../lib/brief'
+import { greetingKey } from '../lib/brief'
 import { doneTodayItems, spotlightLeads } from '../lib/exec-summary'
 import { itemKey, reasonParams } from '../lib/slots'
 import { AIQuickCommand } from './ai-quick-command'
@@ -51,7 +50,6 @@ export function ExecutiveView() {
   const { data, db, user, now } = useToday(executiveToday)
   const navigate = useNavigate()
   const facts = executiveBriefFacts(data, now)
-  const brief = executiveBrief(facts)
   const mine = useMemo(() => visible.leads(db, user), [db, user])
   // the clients assigned to this user, as the Clients page lists them (booked property in our inventory)
   const clients = useMemo(() => listedClients(visible.clients(db, user).filter((c) => c.ownerId === user.id), db.properties), [db, user])
@@ -106,16 +104,7 @@ export function ExecutiveView() {
           <span className="font-semibold text-foreground">{t('v2.banner.toActOn', { count: data.items.length })}</span>
           <LiveDot label={t('v2.banner.live')} />
         </>}
-        brief={<>
-          {t(brief.summary.key, {
-            ...brief.summary.params,
-            visits: t('brief.exec.n.visits', { count: facts.visits }),
-            followUps: t('brief.exec.n.followUps', { count: facts.followUps }),
-            newLeads: t('brief.exec.n.newLeads', { count: facts.newLeads }),
-          })}{' '}
-          {brief.start && <strong className="font-semibold">{t(brief.start.key, brief.start.params)}{' '}{reason}.</strong>}
-          <DemoAIBadge mode="simulated" className="ml-2 align-middle" />
-        </>}
+        brief={t('v2.banner.ready')}
         actions={<>
           <Button asChild variant="secondary" className="rounded-full"><Link to={`${paths.leads()}?add=1`} data-testid="today-new-lead"><UserPlus className="text-primary" />{t('v2.hero.newLead')}</Link></Button>
           <Button className="rounded-full" onClick={() => askAssistant("Show today's pending tasks")} data-testid="today-plan-day"><Sparkles />{t('v2.hero.planDay')}</Button>

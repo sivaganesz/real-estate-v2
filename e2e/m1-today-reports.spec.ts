@@ -34,7 +34,7 @@ test('executive Today: one-click actions change data and the list re-ranks at on
   await switchTo(page, 'profile-u-arjun')
   await expect(page.getByTestId('today-executive')).toBeVisible()
   await expect(page.locator('main h1')).toContainText('Arjun')
-  await expect(page.getByTestId('today-brief').getByTestId('demo-ai-badge')).toBeVisible()
+  await expect(page.getByTestId('today-brief')).toContainText('Your priorities and schedule are ready for today.')
   await expect(page.locator('#today-appts')).toBeVisible()
   await expect(page.getByTestId('today-targets')).toBeVisible()
   await expect(page.getByTestId('today-sections')).toBeVisible()

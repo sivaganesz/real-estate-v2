@@ -638,7 +638,8 @@
     "banner": {
       "toActOn_one": "{{count}} to act on",
       "toActOn_other": "{{count}} to act on",
-      "live": "Live"
+      "live": "Live",
+      "ready": "Your priorities and schedule are ready for today."
     },
     "stats": {
       "visits_one": "Visit today",
