@@ -30,7 +30,7 @@ import { AppointmentsTimeline } from './appointments-timeline'
 import { LeadSections, MatchesCard, TargetsCard, VisitedStrip } from './exec-cards'
 import { ClientMotionCard, PipelineCard, SpotlightCard } from './exec-summary-cards'
 import { PriorityList } from './priority-list'
-import { DayRoad, DayTimeline, ExecBanner, InlineStats, LiveDot, type DayEvent, type DayKind } from './exec-banner'
+import { DayRoad, DayTimeline, TodayBanner, InlineStats, LiveDot, type DayEvent, type DayKind } from './today-banner'
 import { HeroPill, TodaySidePanel } from './today-layout'
 import { useToday } from './use-today'
 
@@ -98,7 +98,7 @@ export function ExecutiveView() {
 
   return (
     <div className="flex flex-col gap-6" data-testid="today-executive">
-      <ExecBanner
+      <TodayBanner
         greeting={t(`greeting.${greetingKey(now)}`, { name: firstName(user.name) })}
         sub={<>
           <span>{new Intl.DateTimeFormat(i18n.language === 'ta' ? 'ta-IN' : 'en-IN', { weekday: 'long', day: 'numeric', month: 'long' }).format(now)}</span>

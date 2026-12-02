@@ -1,12 +1,12 @@
 /**
- * The building blocks of the Today pages (owner's design, all three roles): the deep teal greeting hero with its
- * actions and headline tiles (manager, admin), the deep teal side panel beside it, the full-width AI command card, a segmented progress
+ * The building blocks of the Today pages (owner's design, all three roles): the teal greeting hero with its
+ * actions and headline tiles (admin), the teal side panel in the banner (executive, manager), a segmented progress
  * bar, a lime "do it" button, and the small summary cards of the bottom row. Each role's view fills them with its own
  * data; nothing here knows about a role.
  */
 import type { ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
-import { ArrowRight, Sparkles } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { DemoAIBadge } from '@/components/ai/demo-ai-badge'
@@ -109,24 +109,6 @@ export function SegmentBar({ done, total, max = 12, className, label }: { done: 
     <span role="img" aria-label={label} className={cn('block h-1.5 overflow-hidden rounded-full bg-hero-foreground/20', className)}>
       <span className="block h-full rounded-full bg-hero-accent" style={{ width: `${Math.min(100, (done / n) * 100)}%` }} />
     </span>
-  )
-}
-
-/** The full-width AI command card: icon, title, one line of help, the Demo AI badge, then the command box. */
-export function TodayCommandCard({ title, body, children, footer, className }: { title: string; body: string; children: ReactNode; footer?: ReactNode; className?: string }) {
-  return (
-    <section aria-label={title} className={cn('flex min-w-0 flex-col gap-4 rounded-2xl border bg-card p-5 shadow-card md:p-6', className)}>
-      <header className="flex items-start gap-3">
-        <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary"><Sparkles className="size-4" /></span>
-        <div className="min-w-0 flex-1">
-          <h2 className="text-base font-semibold">{title}</h2>
-          <p className="text-meta text-muted-foreground">{body}</p>
-        </div>
-        <DemoAIBadge mode="simulated" className="shrink-0" />
-      </header>
-      {children}
-      {footer}
-    </section>
   )
 }
 

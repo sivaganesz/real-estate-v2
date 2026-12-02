@@ -122,12 +122,12 @@ test('manager Today answers the morning questions without a click', async ({ pag
   await asManager(page)
   const today = page.getByTestId('today-manager')
   await expect(page.locator('main h1')).toContainText('Rohit')
-  // the brief names the queue, overdue, visits, the on-leave executive and stalled deals; chips act on them
+  // the brief names the queue, overdue, visits, the on-leave executive and stalled deals; the queue and attention cards act on them
   await expect(today).toContainText(/5 leads are waiting for an owner/)
   await expect(today).toContainText(/overdue follow-ups/)
   await expect(today).toContainText(/stalled/)
-  await expect(today.getByRole('button', { name: /Auto-assign 5 new leads/ })).toBeVisible()
-  await expect(today.getByRole('button', { name: /Reassign Farhan's 2 leads/ })).toBeVisible()
+  await expect(page.getByTestId('auto-assign-all')).toBeVisible()
+  await expect(page.getByTestId('leave-proposal').filter({ hasText: 'Farhan' })).toBeVisible()
 
   // unassigned queue: age, source, budget, an AI-suggested owner with its reason, per-row Assign, Auto-assign all
   const queue = page.getByTestId('unassigned-queue')

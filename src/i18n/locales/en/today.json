@@ -538,8 +538,8 @@
       "mgrBody": "Auto-assign new leads by workload or rules, reassign leads from executives on leave, or ask about stalled deals.",
       "adminTitle": "Admin AI command & live insights",
       "adminBody": "Ask for business numbers, find duplicate leads, check unsold inventory, or route leads in bulk.",
-      "mgrPlaceholder": "e.g. Auto-assign the new leads · Who is overloaded today?",
-      "adminPlaceholder": "e.g. Business summary for today · Find duplicate leads · Most unsold inventory",
+      "mgrPlaceholder": "Ask about the team or give an instruction, e.g. “Auto-assign the new leads”",
+      "adminPlaceholder": "Ask about the business, e.g. “Business summary for today”",
       "suggested": "Suggested now:",
       "execPlaceholder": "Type what happened or ask anything, e.g. “Called {{name}}, no answer”",
       "execPlaceholderPlain": "Type what happened or ask anything about your day"
@@ -653,7 +653,11 @@
       "streakStart": "Log a call to start",
       "rank": "Team rank",
       "rankOf": "of {{of}} this month",
-      "noRank": "Not ranked"
+      "noRank": "Not ranked",
+      "oldestWaiting": "{{name}} waiting longest",
+      "allAssigned": "All assigned",
+      "mostOverdue": "{{name}} has {{count}}",
+      "teamToday": "Team, today"
     },
     "timeline": {
       "title": "Today's timeline",
@@ -668,7 +672,8 @@
         "followUp": "Follow-up",
         "call": "Call"
       },
-      "later": "Later"
+      "later": "Later",
+      "teamTitle": "Team's timeline"
     }
   }
 }

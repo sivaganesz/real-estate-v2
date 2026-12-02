@@ -39,7 +39,7 @@ import { adminBrief, greetingKey } from '../lib/brief'
 import { splitMins } from '../lib/slots'
 import { AIQuickCommand } from './ai-quick-command'
 import { InventoryCard, MiniKpi, PipelineValueCard, SystemChangesCard } from './admin-summary-cards'
-import { HeroButton, TodayCommandCard, TodayHeroCard } from './today-layout'
+import { HeroButton, TodayHeroCard } from './today-layout'
 import { useToday } from './use-today'
 import { STICKY_COLUMN, useStickyColumn } from '@/hooks/use-sticky-column'
 
@@ -100,7 +100,7 @@ export function AdminView() {
     <div className="flex flex-col gap-6" data-testid="today-admin">
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <TodayHeroCard
-          className="lg:col-span-7"
+          className="hero-primary lg:col-span-7"
           now={now} role={t('v2.role.admin')} greeting={t(`greeting.${greetingKey(now)}`, { name: firstName(user.name) })}
           brief={brief.map((p, i) => <span key={p.key}>{i > 0 && ' '}{t(p.key, p.params)}</span>)}
           actions={<>
@@ -130,23 +130,9 @@ export function AdminView() {
         </div>
       </div>
 
-      <TodayCommandCard
-        title={t('v2.command.adminTitle')} body={t('v2.command.adminBody')}
-        footer={data.insights.length > 0 && (
-          <ul className="grid grid-cols-1 gap-2 border-t pt-4 sm:grid-cols-2 xl:grid-cols-4">
-            {data.insights.slice(0, 4).map((ins) => (
-              <li key={ins.key}>
-                <Link to={insightPath(ins.link)} className="flex h-full items-start justify-between gap-2 rounded-lg bg-muted/50 px-3 py-2.5 text-meta hover:bg-muted">
-                  <span className="min-w-0"><InsightText insight={ins} /></span>
-                  <ArrowUpRight className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      >
+      <section aria-label={t('v2.command.adminTitle')} className="rounded-2xl border bg-card p-3 shadow-card md:p-4">
         <AIQuickCommand bare suggestions={suggestions} placeholder={t('v2.command.adminPlaceholder')} />
-      </TodayCommandCard>
+      </section>
 
       <section aria-label={t('admin.kpis')} className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 xl:grid-cols-5" data-testid="admin-kpis">
         <MiniKpi label={t('admin.kpi.newLeads')} value={data.kpis.newLeadsToday} delta={dlt(data.deltas.newLeads, '', t('v2.admin.vsYesterday'))} to={paths.leads()} />

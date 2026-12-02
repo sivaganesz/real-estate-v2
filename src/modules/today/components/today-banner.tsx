@@ -1,8 +1,8 @@
 /**
- * The Sales Executive Today banner (owner's pick, concept C2 with inline stats): the greeting row with New lead and
- * Plan my day, four inline stats (next visit, overdue, streak, team rank), today's timeline from 9:00 to 20:00 with a
- * Now marker and a "day done" scene at the end, and on the right the teal Your day panel whose road shows each
- * priority as a stop. Presentational: the executive view gathers the data.
+ * The Today banner for all three roles (owner's pick, concept C2 with inline stats): the greeting row with the AI brief
+ * and two actions, four inline stats, a timeline of the working day (9 AM to 6 PM) with a Now marker and a "day done"
+ * scene at the end, and on the right a teal panel (Your day, Team follow-ups, Pipeline value). Presentational: each
+ * role's view gathers the data.
  */
 import type { ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
@@ -22,8 +22,8 @@ const STROKE: Record<DayKind, string> = {
   done: 'var(--success)', overdue: 'var(--danger)', visit: 'var(--warning)', followUp: 'var(--hero-foreground)', call: 'oklch(0.85 0.08 230)',
 }
 
-/** The banner shell: the sky-tinted main part and, from lg, the teal Your day panel on its right. */
-export function ExecBanner({ greeting, sub, brief, actions, stats, timeline, side }: {
+/** The banner shell: the sky-tinted main part and, from lg, the teal panel on its right. */
+export function TodayBanner({ greeting, sub, brief, actions, stats, timeline, side }: {
   greeting: ReactNode; sub: ReactNode; brief?: ReactNode; actions: ReactNode; stats: ReactNode; timeline: ReactNode; side: ReactNode
 }) {
   return (
@@ -98,7 +98,14 @@ export function InlineStats({ stats }: { stats: InlineStat[] }) {
  * and at the end a small house under the moon: the day is done. */
 const DAY_START = 9
 const DAY_END = 18
-export function DayTimeline({ events, now, next }: { events: DayEvent[]; now: Date; next?: string }) {
+export function DayTimeline({ events, now, next, title, labels, legend = ['done', 'overdue', 'visit', 'followUp', 'call'] }: {
+  events: DayEvent[]; now: Date; next?: string
+  /** Heading above the line (default: Today's timeline). */
+  title?: string
+  /** What each colour means for this role (default: Done, Overdue, Visit, Follow-up, Call). */
+  labels?: Partial<Record<DayKind, string>>
+  legend?: DayKind[]
+}) {
   const { t, i18n } = useTranslation('today')
   const day = new Date(now); day.setHours(0, 0, 0, 0)
   const hourOf = (iso: string) => (new Date(iso).getTime() - day.getTime()) / 3_600_000
@@ -108,11 +115,12 @@ export function DayTimeline({ events, now, next }: { events: DayEvent[]; now: Da
   const nowPct = pct(nowH)
   const placed = events.map((e) => { const h = hourOf(e.at); return { ...e, early: h < start, late: h > end, x: pct(h) } })
   const hours = [9, 11, 13, 15, 17]
+  const kindLabel = (k: DayKind) => labels?.[k] ?? t(`v2.timeline.kind.${k}`)
   const hourLabel = (h: number) => { const d = new Date(day); d.setHours(h); return new Intl.DateTimeFormat(i18n.language === 'ta' ? 'ta-IN' : 'en-IN', { hour: 'numeric', hour12: true }).format(d) }
   return (
     <div className="flex flex-col gap-1" data-testid="today-timeline">
       <p className="flex flex-wrap items-baseline justify-between gap-2 text-ui font-semibold">
-        {t('v2.timeline.title')}
+        {title ?? t('v2.timeline.title')}
         {next && <span className="text-meta font-medium text-muted-foreground">{next}</span>}
       </p>
       <div className="flex items-end gap-2 pt-7">
@@ -124,7 +132,7 @@ export function DayTimeline({ events, now, next }: { events: DayEvent[]; now: Da
               <TooltipTrigger asChild>
                 <button
                   type="button" onClick={e.onClick}
-                  aria-label={`${t(`v2.timeline.kind.${e.kind}`)}: ${e.label}`}
+                  aria-label={`${kindLabel(e.kind)}: ${e.label}`}
                   className={cn('absolute top-2 size-3.5 -translate-x-1/2 rounded-full border-2 border-card shadow-xs transition-transform hover:scale-125 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none', DOT[e.kind])}
                   style={{ left: `${e.x}%` }}
                 />
@@ -146,8 +154,8 @@ export function DayTimeline({ events, now, next }: { events: DayEvent[]; now: Da
         <DayDoneScene label={t('v2.timeline.dayDone', { time: hourLabel(end) })} />
       </div>
       <p className="flex flex-wrap gap-x-3 gap-y-1 text-micro text-muted-foreground">
-        {(['done', 'overdue', 'visit', 'followUp', 'call'] as DayKind[]).map((k) => (
-          <span key={k} className="inline-flex items-center gap-1"><span aria-hidden="true" className={cn('size-2 rounded-full', DOT[k])} />{t(`v2.timeline.kind.${k}`)}</span>
+        {legend.map((k) => (
+          <span key={k} className="inline-flex items-center gap-1"><span aria-hidden="true" className={cn('size-2 rounded-full', DOT[k])} />{kindLabel(k)}</span>
         ))}
       </p>
     </div>
