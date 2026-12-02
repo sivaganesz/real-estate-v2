@@ -153,8 +153,10 @@ function AutoAssignConfirm({ open, onOpenChange, ids, db }: { open: boolean; onO
 
 function UnassignedQueue({ data, db, onAutoAll }: { data: ManagerToday; db: DB; onAutoAll: () => void }) {
   const { t } = useTranslation(['today', 'catalogue'])
-  const { can, user } = usePermission()
+  const { can, user, scope } = usePermission()
   const pool = useMemo(() => assignableUsers(db, user), [db, user])
+  // a manager (team scope) may also take a new lead themselves
+  const selfAssign = scope('lead.assign') === 'team'
   /** A person (picked from the menu, recorded as manual) or 'auto' (the accepted suggestion: the engine runs, so the history keeps its reason). */
   const assign = (lead: Lead, to: ID | 'auto') => {
     try {
@@ -213,6 +215,16 @@ function UnassignedQueue({ data, db, onAutoAll }: { data: ManagerToday; db: DB; 
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" className="w-60">
+                            {selfAssign && (
+                              <>
+                                <DropdownMenuItem onSelect={() => assign(lead, user.id)} data-testid="queue-assign-me">
+                                  <UserAvatar name={user.name} size="xs" availability={user.availability} />
+                                  <span className="flex-1 truncate font-medium">{t('today:manager.queue.toMe')}</span>
+                                  <span className="text-meta text-muted-foreground tabular-nums">{t('today:manager.queue.load', { count: activeLeadCount(db, user.id) })}</span>
+                                </DropdownMenuItem>
+                                <DropdownMenuSeparator />
+                              </>
+                            )}
                             <DropdownMenuLabel>{t('today:manager.queue.assignTo')}</DropdownMenuLabel>
                             <DropdownMenuSeparator />
                             {pool.map((u) => (

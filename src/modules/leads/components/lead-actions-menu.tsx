@@ -1,11 +1,11 @@
 /**
  * The "More" menu for a lead (row hover cluster, card footer, lead page header): open, edit, log, schedule visit,
  * add follow-up, change stage, mark lost, match properties, assign (managers/admins) or request reassignment
- * (executives), delete (with confirm + undo). Hidden when the role cannot do it at all; disabled with the reason when
+ * (executives), "Assign to me" / "Take over" for a manager (one click, with Undo), delete (with confirm + undo). Hidden when the role cannot do it at all; disabled with the reason when
  * the role can but not on this lead (CONVENTIONS §6).
  */
 import {
-  ArrowRightLeft, CalendarPlus, ClipboardList, Eye, Hand, ListPlus, MoreHorizontal, Pencil, Target, Trash2, UserPlus, XCircle,
+  ArrowRightLeft, CalendarPlus, ClipboardList, Eye, Hand, ListPlus, MoreHorizontal, Pencil, Target, Trash2, UserCheck, UserPlus, XCircle,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
@@ -16,7 +16,9 @@ import {
 } from '@/components/ui/dropdown-menu'
 import type { Lead } from '@/domain/types'
 import { isOpenStage } from '@/domain/catalogue'
+import { toastError, toastUndo } from '@/components/shared/undo-toast'
 import { usePermission } from '@/hooks/use-permission'
+import { assignLead } from '@/services/assignments'
 import { useLeadDialogs } from './lead-dialogs-context'
 
 export function LeadActionsMenu({ lead, hideOpen, size = 'icon-sm', align = 'end' }: {
@@ -27,11 +29,19 @@ export function LeadActionsMenu({ lead, hideOpen, size = 'icon-sm', align = 'end
 }) {
   const { t } = useTranslation('leads')
   const navigate = useNavigate()
-  const { can, scope } = usePermission()
+  const { can, scope, user } = usePermission()
   const dialogs = useLeadDialogs()
   const edit = can('lead.edit', lead)
   const move = can('lead.moveStage', lead)
   const open = isOpenStage(lead.stage)
+  // a manager takes a lead themselves: a new one (unassigned) or one an executive holds (take over)
+  const takeSelf = scope('lead.assign') === 'team' && open && lead.ownerId !== user.id && can('lead.assign', lead)
+  const assignMe = () => {
+    try {
+      const { undoToken } = assignLead(lead.id, user.id)
+      toastUndo(t(lead.ownerId ? 'actions.tookOver' : 'actions.assignedToMe', { name: lead.name }), undoToken)
+    } catch (e) { toastError(e) }
+  }
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -60,6 +70,11 @@ export function LeadActionsMenu({ lead, hideOpen, size = 'icon-sm', align = 'end
         )}
         {open && scope('lead.moveStage') !== false && (
           <DropdownMenuItem disabled={!move} onSelect={() => dialogs.open({ kind: 'stage', leadId: lead.id, to: 'lost' })}><XCircle />{t('actions.markLost')}</DropdownMenuItem>
+        )}
+        {takeSelf && (
+          <DropdownMenuItem onSelect={assignMe} data-testid="lead-assign-me">
+            <UserCheck />{lead.ownerId ? t('actions.takeOver') : t('actions.assignToMe')}
+          </DropdownMenuItem>
         )}
         {scope('lead.assign') !== false && (
           <DropdownMenuItem disabled={!can('lead.assign', lead)} onSelect={() => dialogs.open({ kind: 'assign', leadIds: [lead.id] })}>

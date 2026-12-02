@@ -294,6 +294,7 @@
       "confirm": "Assign {{count}}"
     },
     "queue": {
+      "toMe": "Assign to me",
       "title": "Unassigned queue",
       "subtitle": "{{count}} waiting · {{auto}} auto-assigned today",
       "autoAll": "Auto-assign all",

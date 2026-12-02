@@ -210,6 +210,10 @@
     "filteredTitle": "No leads match these filters"
   },
   "actions": {
+    "assignToMe": "Assign to me",
+    "takeOver": "Take over (assign to me)",
+    "assignedToMe": "{{name}} is now yours",
+    "tookOver": "You took over {{name}}",
     "open": "Open lead",
     "edit": "Edit",
     "log": "Log activity",
