@@ -355,7 +355,7 @@ All components are built on shadcn/ui + Radix in `src/components/ui`. Product-le
 └──────────┴─────────────────────────────────────────────────────────────┘
 ```
 
-- **Sidebar** (`bg-sidebar`, right border `sidebar-border`). It is 248 px wide and collapses to 64 px icon-only (the state is remembered, and Tooltips show the labels).
+- **Sidebar** (`bg-sidebar`, right border `sidebar-border`). It is 248 px wide and collapses to 64 px icon-only (the state is remembered, and Tooltips show the labels). The toggle is a round 24 px arrow button at the right end of the logo row, centred on the sidebar edge and the row: a left arrow when expanded, a right arrow when collapsed (desktop only; tablets stay collapsed).
   - Top: the logo mark (a 28 px Peacock rounded square with a white roof-line glyph in SVG) and the product name "RealSpec CRM" in 600 weight.
   - Groups use `text-caption` uppercase `subtle-foreground` labels: *Work* (Today, Tasks, Appointments), *Sales* (Leads, Pipeline, Clients, Matching), *Inventory* (Properties, Import), *Insights* (Reports), *Admin* (Team, Settings). **Items are filtered by the permission map** and empty groups are hidden.
   - Item: 36 px tall, `rounded-md`, `px-2.5`, an 18 px icon, `text-sm` 500 weight. On hover it gets `bg-sidebar-accent/60`. When **active** it gets `bg-sidebar-accent` (white in light mode) plus `shadow-xs` plus `text-sidebar-accent-foreground`, with a 3 px Peacock bar on the left edge and a Peacock icon. Count badges (overdue tasks, unassigned leads) are right-aligned `text-micro` pills in `bg-danger-soft text-danger` or `bg-primary-soft text-primary`.

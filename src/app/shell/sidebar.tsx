@@ -1,8 +1,9 @@
 /**
  * Sidebar (DESIGN_SYSTEM §11.1): logo, permission-filtered groups with live count badges, collapse to 64 px icons
- * (with tooltips), and the profile switcher at the bottom. `NavList` is reused by the phone sheet.
+ * (with tooltips), and the profile switcher at the bottom. The collapse / expand arrow sits at the right end of the
+ * logo row, centred on the sidebar's edge, in the same place in both states (desktop only: tablets are always collapsed). `NavList` is reused by the phone sheet.
  */
-import { PanelLeftClose, PanelLeftOpen } from 'lucide-react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { NavLink } from 'react-router'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -122,26 +123,28 @@ export function Sidebar({ counts, collapsed }: { counts: NavCounts; collapsed: b
         collapsed ? 'w-16' : 'w-[248px]',
       )}
     >
-      <div className={cn('flex h-14 items-center gap-2.5 px-4', collapsed && 'justify-center px-0')}>
+      <div className={cn('relative flex h-14 items-center gap-2.5 px-4', collapsed ? 'justify-center px-0' : 'pr-6')}>
         <LogoMark />
         {!collapsed && <span className="truncate text-base font-semibold text-foreground">{t('common:appName')}</span>}
+        <button
+          type="button"
+          onClick={() => setCollapsed(!collapsed)}
+          data-testid="sidebar-toggle"
+          aria-label={collapsed ? t('shell:sidebar.expand') : t('shell:sidebar.collapse')}
+          aria-expanded={!collapsed}
+          title={collapsed ? t('shell:sidebar.expand') : t('shell:sidebar.collapse')}
+          className={cn(
+            'absolute top-1/2 -right-3 z-10 hidden size-6 -translate-y-1/2 items-center justify-center rounded-full border border-sidebar-border bg-card text-foreground shadow-sm lg:flex',
+            'transition-colors duration-(--dur-fast) hover:bg-primary hover:text-primary-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:outline-none',
+          )}
+        >
+          {collapsed ? <ChevronRight className="size-4" strokeWidth={2.25} aria-hidden="true" /> : <ChevronLeft className="size-4" strokeWidth={2.25} aria-hidden="true" />}
+        </button>
       </div>
       <div className={cn('flex-1 overflow-y-auto pb-4', collapsed ? 'px-2' : 'px-3')}>
         <NavList counts={counts} collapsed={collapsed} />
       </div>
       <div className={cn('flex flex-col gap-2 border-t border-sidebar-border', collapsed ? 'p-2' : 'p-3')}>
-        <button
-          type="button"
-          onClick={() => setCollapsed(!collapsed)}
-          className={cn(
-            'hidden h-8 items-center gap-2 rounded-md px-2.5 text-ui text-muted-foreground transition-colors hover:bg-sidebar-accent/60 hover:text-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:outline-none lg:flex',
-            collapsed && 'justify-center px-0',
-          )}
-          aria-label={collapsed ? t('shell:sidebar.expand') : t('shell:sidebar.collapse')}
-        >
-          {collapsed ? <PanelLeftOpen className="size-4" aria-hidden="true" /> : <PanelLeftClose className="size-4" aria-hidden="true" />}
-          {!collapsed && <span>{t('shell:sidebar.collapse')}</span>}
-        </button>
         <ProfileSwitcher collapsed={collapsed} />
       </div>
     </aside>
