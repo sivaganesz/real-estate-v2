@@ -53,7 +53,7 @@ test('paste-and-fill a listing, check the form, save it and land on its page', a
   await expect(page.getByTestId('pf-ppsf')).toContainText('7,083')
   await expect(page.locator('[data-testid=demo-ai-badge]:visible').first()).toBeVisible()
   const before = (await readDb(page)).properties.length
-  expect(before).toBe(20)
+  expect(before).toBe(30)
 
   await page.getByTestId('property-save').click()
   await expect(page.getByTestId('property-page')).toBeVisible()
@@ -76,7 +76,7 @@ test('a manual property needs the essentials before it saves', async ({ page, co
   await page.getByTestId('property-save').click()
   await expect(page.getByRole('alert').filter({ hasText: /locality|price|area/i }).first()).toBeVisible()
   await expect(page).toHaveURL(/\/properties\/new$/)
-  expect((await readDb(page)).properties.length).toBe(20)
+  expect((await readDb(page)).properties.length).toBe(30)
   expect(consoleProblems).toEqual([])
 })
 
@@ -102,7 +102,7 @@ test('the list reads plain words, switches views and tabs, and bulk-changes stat
 
   // status tabs with counts
   await page.getByRole('navigation', { name: /status/i }).getByRole('button', { name: /^sold/i }).click()
-  await expect(page.getByTestId('property-card')).toHaveCount(3)
+  await expect(page.getByTestId('property-card')).toHaveCount(9)
   await page.getByRole('navigation', { name: /status/i }).getByRole('button', { name: /^available/i }).click()
   const available = await page.getByTestId('property-card').count()
   expect(available).toBeGreaterThan(5)

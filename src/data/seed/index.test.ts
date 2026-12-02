@@ -31,7 +31,7 @@ describe('seed volumes (plan §6.4)', () => {
     expect(db.leads.filter((l) => l.stage === 'converted')).toHaveLength(15)
     expect(db.leads.filter((l) => l.stage === 'lost')).toHaveLength(5)
     expect(db.clients).toHaveLength(16)
-    expect(db.properties).toHaveLength(20)
+    expect(db.properties).toHaveLength(30)
     expect(db.drafts).toHaveLength(3)
     expect(db.appointments).toHaveLength(22)
     expect(db.tasks).toHaveLength(28)
@@ -43,9 +43,9 @@ describe('seed volumes (plan §6.4)', () => {
     within(db.activities.length, 150, 0.25)
   })
 
-  it('has the property status mix 12 / 2 / 3 / 3', () => {
+  it('has the property status mix 12 / 2 / 7 / 9', () => {
     const by = (s: string) => db.properties.filter((p) => p.status === s).length
-    expect([by('available'), by('onHold'), by('booked'), by('sold')]).toEqual([12, 2, 3, 3])
+    expect([by('available'), by('onHold'), by('booked'), by('sold')]).toEqual([12, 2, 7, 9])
     for (const p of db.properties) expect(p.category).toBe(PROPERTY_TYPES[p.type].category)
   })
 
@@ -115,7 +115,8 @@ describe('data quality', () => {
     for (const c of db.clients) {
       expect(ids.lead.has(c.leadId)).toBe(true)
       expect(ids.user.has(c.ownerId)).toBe(true)
-      if (c.propertyId) expect(ids.property.has(c.propertyId)).toBe(true)
+      // every client has the property it booked (the Booking and Client sections are never empty)
+      expect(c.propertyId && ids.property.has(c.propertyId), c.id).toBe(true)
     }
     for (const p of db.properties) {
       expect(actor(p.createdBy)).toBe(true)
@@ -174,7 +175,7 @@ describe('data quality', () => {
 
   it('counters continue after the highest seeded id', () => {
     expect(db.meta.counters.LEAD).toBe(1043)
-    expect(db.meta.counters.PRP).toBe(1020)
+    expect(db.meta.counters.PRP).toBe(1030)
     expect(db.meta.anchorDate).toBe(today)
   })
 })

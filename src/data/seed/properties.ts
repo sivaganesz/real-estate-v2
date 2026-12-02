@@ -1,6 +1,8 @@
 /**
- * 20 demo properties across the six metros (foundation-plan §6.4). Project and builder names are invented;
- * no real brand is used. Status mix: 12 available, 2 on hold, 3 booked, 3 sold.
+ * 30 demo properties across the six metros (foundation-plan §6.4). Project and builder names are invented;
+ * no real brand is used. Status mix: 12 available, 2 on hold, 7 booked, 9 sold. PRP-1021…PRP-1030 are the homes the
+ * historical clients bought (every client has its property): booked while the client is at agreement or loan
+ * processing, sold once registered or converted (BOOKING_SYNC).
  */
 import type { Property, PropertyType } from '@/domain/types'
 import { categoryOf } from '@/domain/catalogue'
@@ -255,6 +257,114 @@ export function seedProperties(c: Clock): Property[] {
       possession: { status: 'ready' }, transaction: 'resale',
       approvals: [{ authority: 'Noida Authority', docStatus: 'pending' }],
       specs: { washrooms: 2, frontageFt: 40, occupancy: 'vacant', powerKva: 30 }, media: photo('shop-thillai-nagar'), createdBy: MANAGER_ID,
+    }),
+    ...seedClientHomes(c),
+  ]
+}
+
+/** The homes the historical clients bought (one each; see HISTORICAL in leads.ts). */
+function seedClientHomes(c: Clock): Property[] {
+  const apt = { type: 'apartment' as const, gatedCommunity: true, parking: { covered: 1, open: 0 }, furnishing: 'semi' as const, possession: { status: 'ready' as const } }
+  return [
+    make(c, {
+      ...apt, id: 'PRP-1021', ageDays: 190, title: 'Sankalp Residency 2 BHK, Velachery', configuration: '2BHK',
+      projectName: 'Sankalp Residency', builderName: 'Kaveri Homes',
+      location: { city: 'Chennai', locality: 'Velachery', address: 'Vijaya Nagar, Velachery', landmark: 'Near Velachery MRTS', pincode: '600042' },
+      price: 7_650_000, maintenancePerMonth: 2800,
+      area: { carpet: 920, builtUp: 1060, superBuiltUp: 1180 }, bedrooms: 2, bathrooms: 2, balconies: 1, floor: 3, totalFloors: 8, facing: 'E',
+      amenities: ['gatedCommunity', 'security', 'lift', 'coveredParking', 'powerBackup'],
+      rera: { number: 'TN/01/Building/0214/2022', verified: true }, approvals: [{ authority: 'CMDA', docStatus: 'verified' }], pattaAvailable: true,
+      bankApprovals: ['SBI', 'HDFC Bank'], loanEligible: true, status: 'sold', specs: { lifts: 1, powerBackup: 'partial' }, media: photo('flat-omr'),
+    }),
+    make(c, {
+      ...apt, id: 'PRP-1022', ageDays: 175, title: 'Ashwini Apartments 2 BHK, Porur', configuration: '2BHK',
+      projectName: 'Ashwini Apartments', builderName: 'Marudham Builders',
+      location: { city: 'Chennai', locality: 'Porur', address: 'Mount Poonamallee Road, Porur', pincode: '600116' },
+      price: 7_000_000, maintenancePerMonth: 2500,
+      area: { carpet: 880, builtUp: 1010, superBuiltUp: 1120 }, bedrooms: 2, bathrooms: 2, balconies: 1, floor: 2, totalFloors: 6, facing: 'N',
+      amenities: ['security', 'lift', 'coveredParking', 'rainwaterHarvesting'],
+      rera: { number: 'TN/02/Building/0387/2021', verified: true }, approvals: [{ authority: 'CMDA', docStatus: 'verified' }], pattaAvailable: true,
+      bankApprovals: ['SBI', 'ICICI Bank'], loanEligible: true, status: 'sold', specs: { lifts: 1, powerBackup: 'partial' }, media: photo('flat-porur'),
+    }),
+    make(c, {
+      ...apt, id: 'PRP-1023', ageDays: 165, title: 'Lakeview Towers 2 BHK, Miyapur', configuration: '2BHK',
+      projectName: 'Lakeview Towers', builderName: 'Golconda Infra',
+      location: { city: 'Hyderabad', locality: 'Miyapur', address: 'Allwyn Colony, Miyapur', landmark: 'Near Miyapur Metro', pincode: '500049' },
+      price: 6_400_000, maintenancePerMonth: 2400,
+      area: { carpet: 900, builtUp: 1050, superBuiltUp: 1180 }, bedrooms: 2, bathrooms: 2, balconies: 2, floor: 7, totalFloors: 14, facing: 'E',
+      amenities: ['gatedCommunity', 'security', 'gym', 'lift', 'coveredParking', 'kidsPlayArea'],
+      rera: { number: 'P02400002147', verified: true }, approvals: [{ authority: 'GHMC', docStatus: 'verified' }],
+      bankApprovals: ['SBI', 'Axis Bank'], loanEligible: true, status: 'sold', specs: { lifts: 2, powerBackup: 'full' }, media: photo('flat-anna-nagar'),
+    }),
+    make(c, {
+      ...apt, id: 'PRP-1024', ageDays: 125, title: 'Bayleaf Court 3 BHK, Perungudi', configuration: '3BHK',
+      projectName: 'Bayleaf Court', builderName: 'Kaveri Homes',
+      location: { city: 'Chennai', locality: 'Perungudi', address: 'Rajiv Gandhi Salai, Perungudi', pincode: '600096' },
+      price: 9_400_000, maintenancePerMonth: 3600,
+      area: { carpet: 1240, builtUp: 1420, superBuiltUp: 1590 }, bedrooms: 3, bathrooms: 3, balconies: 2, floor: 9, totalFloors: 15, facing: 'W',
+      amenities: ['gatedCommunity', 'security', 'clubhouse', 'swimmingPool', 'gym', 'lift', 'coveredParking'],
+      rera: { number: 'TN/01/Building/0451/2022', verified: true }, approvals: [{ authority: 'CMDA', docStatus: 'verified' }], pattaAvailable: true,
+      bankApprovals: ['HDFC Bank', 'ICICI Bank'], loanEligible: true, status: 'sold', specs: { lifts: 2, powerBackup: 'full' }, media: photo('flat-omr'),
+    }),
+    make(c, {
+      ...apt, id: 'PRP-1025', ageDays: 120, title: 'Yamuna Heights 3 BHK, Noida', configuration: '3BHK',
+      projectName: 'Yamuna Heights', builderName: 'Indus Realcon',
+      location: { city: 'NCR', locality: 'Noida', address: 'Sector 137, Noida Expressway', pincode: '201305' },
+      price: 10_900_000, maintenancePerMonth: 4200,
+      area: { carpet: 1350, builtUp: 1560, superBuiltUp: 1750 }, bedrooms: 3, bathrooms: 3, balconies: 2, floor: 11, totalFloors: 22, facing: 'NE',
+      amenities: ['gatedCommunity', 'security', 'clubhouse', 'swimmingPool', 'gym', 'lift', 'coveredParking', 'evCharging'],
+      rera: { number: 'UPRERAPRJ443871', verified: true }, approvals: [{ authority: 'Noida Authority', docStatus: 'verified' }],
+      bankApprovals: ['SBI', 'HDFC Bank', 'Axis Bank'], loanEligible: true, status: 'sold', specs: { lifts: 3, powerBackup: 'full' }, media: photo('flat-anna-nagar'),
+    }),
+    make(c, {
+      ...apt, id: 'PRP-1026', ageDays: 115, title: 'Silicon Nest 2 BHK, Electronic City', configuration: '2BHK',
+      projectName: 'Silicon Nest', builderName: 'Shilpa Constructions',
+      location: { city: 'Bengaluru', locality: 'Electronic City', address: 'Neeladri Road, Electronic City Phase 1', pincode: '560100' },
+      price: 7_100_000, maintenancePerMonth: 2900,
+      area: { carpet: 960, builtUp: 1110, superBuiltUp: 1240 }, bedrooms: 2, bathrooms: 2, balconies: 1, floor: 4, totalFloors: 12, facing: 'E',
+      amenities: ['gatedCommunity', 'security', 'gym', 'lift', 'coveredParking', 'kidsPlayArea'],
+      rera: { number: 'PRM/KA/RERA/1251/308/PR/190822/002761', verified: true }, approvals: [{ authority: 'BBMP', docStatus: 'verified' }], khata: 'A',
+      bankApprovals: ['SBI', 'HDFC Bank'], loanEligible: true, status: 'sold', specs: { lifts: 2, powerBackup: 'partial' }, media: photo('flat-porur'),
+    }),
+    make(c, {
+      ...apt, id: 'PRP-1027', ageDays: 100, title: 'Mulamutha Residency 1 BHK, Hadapsar', configuration: '1BHK',
+      projectName: 'Mulamutha Residency', builderName: 'Deccan Crest Builders',
+      location: { city: 'Pune', locality: 'Hadapsar', address: 'Magarpatta Road, Hadapsar', pincode: '411028' },
+      price: 4_950_000, maintenancePerMonth: 1900,
+      area: { carpet: 560, builtUp: 650, superBuiltUp: 720 }, bedrooms: 1, bathrooms: 1, balconies: 1, floor: 6, totalFloors: 11, facing: 'N',
+      amenities: ['gatedCommunity', 'security', 'lift', 'coveredParking'],
+      rera: { number: 'P52100041236', verified: true }, approvals: [{ authority: 'PMC', docStatus: 'verified' }],
+      bankApprovals: ['SBI', 'Kotak'], loanEligible: true, status: 'booked', specs: { lifts: 1, powerBackup: 'partial' }, media: photo('flat-omr'),
+    }),
+    make(c, {
+      id: 'PRP-1028', ageDays: 90, title: 'Residential plot 30×50, Yelahanka', type: 'plot',
+      projectName: 'Nandi Gardens Layout', builderName: 'Shilpa Constructions',
+      location: { city: 'Bengaluru', locality: 'Yelahanka', address: 'Doddaballapur Road, Yelahanka', pincode: '560064' },
+      price: 6_800_000, area: { plot: 1500, plotUnit: 'sqft', plotLengthFt: 50, plotWidthFt: 30 }, facing: 'N', vastuCompliant: true, corner: false,
+      amenities: ['gatedCommunity', 'parkOpenSpace', 'security'], roadWidthFt: 30,
+      approvals: [{ authority: 'BIAAPA', docStatus: 'verified' }], khata: 'A', bankApprovals: ['SBI', 'Kotak'], loanEligible: true, status: 'booked',
+      specs: { roadAccess: 'layoutRoad', topography: 'level', landUse: 'residential', water: 'municipal', electricity: 'atSite', drainage: 'underground', boundaryWall: true },
+      media: photo('plot-gated-layout'),
+    }),
+    make(c, {
+      ...apt, id: 'PRP-1029', ageDays: 80, title: 'Cyber Meadows 3 BHK, Gachibowli', configuration: '3BHK',
+      projectName: 'Cyber Meadows', builderName: 'Charminar Estates',
+      location: { city: 'Hyderabad', locality: 'Gachibowli', address: 'Indira Nagar, Gachibowli', landmark: 'Near ISB Road', pincode: '500032' },
+      price: 13_200_000, maintenancePerMonth: 4800,
+      area: { carpet: 1480, builtUp: 1720, superBuiltUp: 1930 }, bedrooms: 3, bathrooms: 3, balconies: 2, floor: 15, totalFloors: 24, facing: 'E',
+      parking: { covered: 2, open: 0 }, amenities: ['gatedCommunity', 'security', 'clubhouse', 'swimmingPool', 'gym', 'lift', 'coveredParking', 'evCharging'],
+      rera: { number: 'P02400003894', verified: true }, approvals: [{ authority: 'GHMC', docStatus: 'verified' }],
+      bankApprovals: ['HDFC Bank', 'ICICI Bank', 'Axis Bank'], loanEligible: true, status: 'booked', specs: { lifts: 4, powerBackup: 'full' }, media: photo('flat-anna-nagar'),
+    }),
+    make(c, {
+      ...apt, id: 'PRP-1030', ageDays: 70, title: 'Padmini Lakeside 2 BHK, Powai', configuration: '2BHK',
+      projectName: 'Padmini Lakeside', builderName: 'Western Ghats Realty',
+      location: { city: 'Mumbai', locality: 'Powai', address: 'Saki Vihar Road, Powai', landmark: 'Near Powai Lake', pincode: '400076' },
+      price: 18_000_000, maintenancePerMonth: 6500,
+      area: { carpet: 780, builtUp: 920, superBuiltUp: 1050 }, bedrooms: 2, bathrooms: 2, balconies: 1, floor: 12, totalFloors: 28, facing: 'W',
+      amenities: ['gatedCommunity', 'security', 'clubhouse', 'gym', 'lift', 'coveredParking'],
+      rera: { number: 'P51800027614', verified: true }, approvals: [{ authority: 'MCGM', docStatus: 'verified' }],
+      bankApprovals: ['SBI', 'HDFC Bank'], loanEligible: true, status: 'booked', specs: { lifts: 3, powerBackup: 'full' }, media: photo('flat-omr'),
     }),
   ]
 }
