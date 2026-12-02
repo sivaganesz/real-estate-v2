@@ -97,40 +97,6 @@ export function filterList(list: Property[], f: PropertyFilters, tab: StatusTab)
   return { inFilters, shown }
 }
 
-export type LocalityGroup = {
-  key: string
-  locality: string
-  city: string
-  properties: Property[]
-  minPrice: number
-  maxPrice: number
-  avgPricePerSqft: number | null
-  byStatus: Record<PropertyStatus, number>
-}
-
-/** "By locality": groups with counts, the price range, the average ₹/sq ft and a status split; biggest group first. */
-export function groupByLocality(list: Property[]): LocalityGroup[] {
-  const map = new Map<string, Property[]>()
-  for (const p of list) {
-    const key = `${p.location.city}|${p.location.locality}`
-    map.set(key, [...(map.get(key) ?? []), p])
-  }
-  const groups: LocalityGroup[] = []
-  for (const [key, props] of map) {
-    const prices = props.map((p) => p.price).filter((n) => n > 0)
-    const ppsf = props.map(pricePerSqft).filter((n): n is number => n !== null)
-    const byStatus: Record<PropertyStatus, number> = { available: 0, onHold: 0, booked: 0, sold: 0 }
-    for (const p of props) byStatus[p.status]++
-    groups.push({
-      key, city: props[0].location.city, locality: props[0].location.locality || props[0].location.city, properties: props,
-      minPrice: prices.length ? Math.min(...prices) : 0, maxPrice: prices.length ? Math.max(...prices) : 0,
-      avgPricePerSqft: ppsf.length ? Math.round(ppsf.reduce((a, b) => a + b, 0) / ppsf.length) : null,
-      byStatus,
-    })
-  }
-  return groups.sort((a, b) => b.properties.length - a.properties.length || a.locality.localeCompare(b.locality))
-}
-
 /** Listings added per week, oldest first (the sparkline under "Live listings"). */
 export function weeklyAdds(list: Pick<Property, 'createdAt'>[], now: Date, weeks = 8): number[] {
   const out = Array.from({ length: weeks }, () => 0)

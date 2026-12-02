@@ -1,4 +1,4 @@
-/** The Properties table view (DESIGN_SYSTEM §11.7): thumbnail + title, place, type, area, price, ₹/sq ft, status, listing health, row actions. */
+/** The Properties table view (DESIGN_SYSTEM §11.7): thumbnail + title, place, type, area, price, ₹/sq ft, matching leads, status, listing health, row actions. */
 import type { ReactNode } from 'react'
 import { Building2, Pencil, Target } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -14,9 +14,12 @@ import { inrShort, num } from '@/lib/format'
 import { configLabel } from '@/lib/matching'
 import { coverPhoto, listingScore, pricePerSqft, primaryAreaSqft } from '@/lib/property'
 import { scoreTone } from '@/lib/tones'
+import { MatchCount } from './match-count'
 
-export function PropertiesTable({ rows, selected, onSelectedChange, sort, onSort, empty }: {
+export function PropertiesTable({ rows, matchCounts, selected, onSelectedChange, sort, onSort, empty }: {
   rows: Property[]
+  /** Matching open leads per property id; null when the property is not offered in matching. */
+  matchCounts: ReadonlyMap<string, number | null>
   selected: ReadonlySet<string>
   onSelectedChange: (s: Set<string>) => void
   sort: TableSort | null
@@ -46,6 +49,7 @@ export function PropertiesTable({ rows, selected, onSelectedChange, sort, onSort
     { key: 'area', header: t('properties:table.area'), align: 'right', sortable: true, hideBelow: 'xl', cell: (p) => <span className="tabular-nums">{primaryAreaSqft(p) ? num(primaryAreaSqft(p)) : ''}</span> },
     { key: 'price', header: t('properties:table.price'), align: 'right', sortable: true, cell: (p) => <span className="font-semibold tabular-nums">{p.price ? inrShort(p.price) : t('domain:property.onRequest')}</span> },
     { key: 'ppsf', header: t('properties:table.ppsf'), align: 'right', hideBelow: 'lg', cell: (p) => <span className="text-muted-foreground tabular-nums">{pricePerSqft(p) ? `₹${num(pricePerSqft(p))}` : ''}</span> },
+    { key: 'matches', header: t('properties:table.matches'), align: 'right', hideBelow: 'md', cell: (p) => <MatchCount property={p} count={matchCounts.get(p.id) ?? null} variant="cell" /> },
     { key: 'status', header: t('properties:table.status'), cell: (p) => <AvailabilityPill status={p.status} /> },
     {
       key: 'health', header: t('properties:table.health'), hideBelow: 'xl', cell: (p) => {

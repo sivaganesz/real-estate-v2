@@ -1,12 +1,12 @@
 /**
  * Properties (master prompt §13, plan §8.3 M3; behaviour ported from wireframe-rebuild properties-page.tsx):
  * KPI strip, plain-words search ("3BHK Whitefield under 1.2 Cr ready to move east facing") read into chips the user
- * can drop, filter pills with counts, status tabs with counts, sort, three views (cards, table, by locality),
+ * can drop, filter pills with counts, status tabs with counts, sort, two views (cards and table, both with the matching-leads count),
  * selection with bulk status change / export / delete (by permission, Undo), and empty / filtered-empty states.
  */
 import { useEffect, useMemo, useState } from 'react'
 import {
-  AlertTriangle, ArrowDownUp, Building2, CheckCircle2, Download, IndianRupee, LayoutGrid, List, MapPinned, Plus, Sparkles, Trash2, Wand2, X,
+  AlertTriangle, ArrowDownUp, Building2, CheckCircle2, Download, IndianRupee, LayoutGrid, List, Plus, Sparkles, Trash2, Wand2, X,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useSearchParams } from 'react-router'
@@ -28,32 +28,35 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { PROPERTY_STATUSES, PROPERTY_TYPES } from '@/domain/catalogue'
 import type { PropertyStatus, PropertyType } from '@/domain/types'
+import { useCurrentUser } from '@/hooks/use-current-user'
 import { useWholeDb } from '@/hooks/use-db'
 import { useNow } from '@/hooks/use-now'
 import { usePermission } from '@/hooks/use-permission'
 import { localDay } from '@/lib/dates'
 import { num } from '@/lib/format'
-import { attentionFor, isListed, pricePerSqft } from '@/lib/property'
+import { leadsForProperty } from '@/lib/matching'
+import { attentionFor, isListed, isMatchable, pricePerSqft } from '@/lib/property'
 import { criteriaKeys, criterionLabel, hasPropertyFilters, parsePropertyQuery, relaxFor, type PropertyFilters as Filters, type PropertySort } from '@/lib/search'
 import { propertyStatusTone } from '@/lib/tones'
 import { cn } from '@/lib/utils'
 import { changePropertiesStatus, deleteProperties } from '@/services/properties'
-import { LocalityGroups } from '../components/locality-groups'
+import { visible } from '@/services/queries/visibility'
+import { MatchCount } from '../components/match-count'
 import { PropertiesTable } from '../components/properties-table'
 import { PropertyFilters } from '../components/property-filters'
 import {
-  EMPTY_PILLS, EMPTY_PROPERTY_FILTERS, STATUS_TABS, combineFilters, filterList, groupByLocality, inTab, pillCount, propertyCsvColumns, tabCounts, toCsv,
+  EMPTY_PILLS, EMPTY_PROPERTY_FILTERS, STATUS_TABS, combineFilters, filterList, inTab, pillCount, propertyCsvColumns, tabCounts, toCsv,
   weeklyAdds, withoutCriterion, type Pills, type StatusTab,
 } from '../lib/list'
 
-type View = 'grid' | 'table' | 'locality'
+type View = 'grid' | 'table'
 const SORTS: PropertySort[] = ['', 'oldest', 'priceAsc', 'priceDesc', 'areaAsc', 'areaDesc']
 const VIEW_KEY = 'crm-e2e-properties-view'
 
 function readView(): View {
   try {
     const v = localStorage.getItem(VIEW_KEY)
-    return v === 'table' || v === 'locality' ? v : 'grid'
+    return v === 'table' ? v : 'grid'
   } catch {
     return 'grid'
   }
@@ -72,6 +75,7 @@ function download(name: string, text: string) {
 export default function PropertiesPage() {
   const { t } = useTranslation(['properties', 'catalogue', 'common'])
   const db = useWholeDb()
+  const user = useCurrentUser()
   const now = useNow()
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
@@ -111,10 +115,14 @@ export default function PropertiesPage() {
 
   const filters = useMemo(() => combineFilters(pills, parsed, sort), [pills, parsed, sort])
   const attentionMap = useMemo(() => new Map(db.properties.map((p) => [p.id, attentionFor(p, db, now)])), [db, now])
+  // matching open leads per property, over the leads this user can see (the same list the property page shows); null = not offered in matching
+  const matchCounts = useMemo(() => {
+    const leads = visible.leads(db, user)
+    return new Map(db.properties.map((p) => [p.id, isMatchable(p) ? leadsForProperty(p, leads, db.settings, now).length : null]))
+  }, [db, user, now])
   const base = useMemo(() => (attention ? db.properties.filter((p) => (attentionMap.get(p.id) ?? []).length) : db.properties), [db.properties, attention, attentionMap])
   const { inFilters, shown } = useMemo(() => filterList(base, filters, tab), [base, filters, tab])
   const counts = useMemo(() => tabCounts(inFilters), [inFilters])
-  const groups = useMemo(() => (view === 'locality' ? groupByLocality(shown) : []), [view, shown])
   const relax = useMemo(() => (!shown.length && hasPropertyFilters(parsed) ? relaxFor(db.properties.filter((p) => inTab(p, tab)), filters) : null), [shown.length, parsed, filters, db.properties, tab])
   const anyFilter = hasPropertyFilters(parsed) || pillCount(pills) > 0 || attention
   const parsedKeys = criteriaKeys(parsed)
@@ -188,7 +196,6 @@ export default function PropertiesPage() {
               segments={[
                 { value: 'grid', label: <span className="max-sm:sr-only">{t('properties:view.grid')}</span>, icon: <LayoutGrid aria-hidden="true" /> },
                 { value: 'table', label: <span className="max-sm:sr-only">{t('properties:view.table')}</span>, icon: <List aria-hidden="true" /> },
-                { value: 'locality', label: <span className="max-sm:sr-only">{t('properties:view.locality')}</span>, icon: <MapPinned aria-hidden="true" /> },
               ]}
             />
             {can('property.create') && (
@@ -240,16 +247,15 @@ export default function PropertiesPage() {
       />
 
       {view === 'table' ? (
-        <PropertiesTable rows={shown} selected={selected} onSelectedChange={setSelected} sort={tableSort} onSort={onTableSort} empty={emptyNode} />
-      ) : !shown.length ? emptyNode : view === 'locality' ? (
-        <LocalityGroups groups={groups} selected={selected} onToggle={toggle} />
-      ) : (
+        <PropertiesTable rows={shown} matchCounts={matchCounts} selected={selected} onSelectedChange={setSelected} sort={tableSort} onSort={onTableSort} empty={emptyNode} />
+      ) : !shown.length ? emptyNode : (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-5" data-testid="property-grid">
           {shown.map((p) => {
             const att = attentionMap.get(p.id) ?? []
             return (
               <PropertyCard
                 key={p.id} property={p} selected={selected.has(p.id)} onSelectedChange={(on) => toggle(p.id, on)}
+                locationAside={<MatchCount property={p} count={matchCounts.get(p.id) ?? null} variant="inline" />}
                 more={att.length > 0 ? <span className="inline-flex items-center gap-1 text-meta font-medium text-warning" title={att.map((a) => t(`properties:attention.${a.key}`, { ...a.values, context: a.key === 'price' ? String(a.values?.dir) : undefined })).join(' · ')}><AlertTriangle className="size-3.5" aria-hidden="true" />{t('properties:attention.count', { count: att.length })}</span> : undefined}
               />
             )

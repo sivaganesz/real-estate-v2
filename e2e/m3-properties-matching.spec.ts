@@ -94,8 +94,6 @@ test('the list reads plain words, switches views and tabs, and bulk-changes stat
   // views
   await page.getByRole('group', { name: /view/i }).getByRole('button', { name: /table/i }).click()
   await expect(page.locator('main table')).toBeVisible()
-  await page.getByRole('group', { name: /view/i }).getByRole('button', { name: /locality/i }).click()
-  await expect(page.getByTestId('locality-groups')).toBeVisible()
   await page.getByRole('group', { name: /view/i }).getByRole('button', { name: /cards/i }).click()
   await expect(page.getByTestId('property-grid')).toBeVisible()
 

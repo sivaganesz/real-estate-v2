@@ -2,7 +2,7 @@
   "title": "சொத்துகள்",
   "subtitle": "நகரங்கள் முழுவதும் சொத்து இருப்பு; நிலை, விலை ஒப்பீடு, பொருந்தும் வாங்குபவர்களுடன்.",
   "crumb": { "new": "சொத்து சேர்", "detail": "சொத்து", "edit": "திருத்து" },
-  "view": { "label": "காட்சி", "grid": "அட்டைகள்", "table": "அட்டவணை", "locality": "பகுதி வாரியாக" },
+  "view": { "label": "காட்சி", "grid": "அட்டைகள்", "table": "அட்டவணை" },
   "actions": {
     "add": "சொத்து சேர்",
     "paste": "பட்டியலை ஒட்டு",
@@ -69,7 +69,14 @@
   "list": {
     "selectOne": "{{title}} தேர்ந்தெடு",
     "showing_one": "{{total}} இல் {{count}} சொத்து காட்டப்படுகிறது",
-    "showing_other": "{{total}} இல் {{count}} சொத்துகள் காட்டப்படுகின்றன"
+    "showing_other": "{{total}} இல் {{count}} சொத்துகள் காட்டப்படுகின்றன",
+    "matches_one": "{{count}} பொருந்தும் லீட்",
+    "matches_other": "{{count}} பொருந்தும் லீட்கள்",
+    "matchesShort_one": "{{count}} லீட்",
+    "matchesShort_other": "{{count}} லீட்கள்",
+    "matchesOpen_one": "{{title}} க்குப் பொருந்தும் {{count}} லீட்டைப் பார்",
+    "matchesOpen_other": "{{title}} க்குப் பொருந்தும் {{count}} லீட்களைப் பார்",
+    "matchesNone": "பொருத்தத்தில் வழங்கப்படவில்லை (புக் / விற்பனை ஆனது அல்லது நேரலைப் பட்டியல் இல்லை)"
   },
   "attention": {
     "details": "பட்டியல் {{score}}% முழுமை",
@@ -81,11 +88,6 @@
     "price_above": "ஒத்த பட்டியல்களை விட {{pct}}% அதிக விலை",
     "price_below": "ஒத்த பட்டியல்களை விட {{pct}}% குறைந்த விலை"
   },
-  "group": {
-    "summary_one": "{{count}} சொத்து · {{range}}",
-    "summary_other": "{{count}} சொத்துகள் · {{range}}",
-    "avgPpsf": "சராசரி ₹{{price}} / ச.அடி"
-  },
   "table": {
     "label": "சொத்துகள்",
     "property": "சொத்து",
@@ -95,6 +97,7 @@
     "price": "விலை",
     "ppsf": "₹ / ச.அடி",
     "status": "நிலை",
+    "matches": "பொருத்தம்",
     "health": "பட்டியல்",
     "healthLabel": "பட்டியல் {{score}}% முழுமை"
   },

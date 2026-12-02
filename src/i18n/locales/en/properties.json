@@ -9,8 +9,7 @@
   "view": {
     "label": "View",
     "grid": "Cards",
-    "table": "Table",
-    "locality": "By locality"
+    "table": "Table"
   },
   "actions": {
     "add": "Add property",
@@ -92,7 +91,14 @@
   "list": {
     "selectOne": "Select {{title}}",
     "showing_one": "Showing {{count}} of {{total}} properties",
-    "showing_other": "Showing {{count}} of {{total}} properties"
+    "showing_other": "Showing {{count}} of {{total}} properties",
+    "matches_one": "{{count}} matching lead",
+    "matches_other": "{{count}} matching leads",
+    "matchesShort_one": "{{count}} lead",
+    "matchesShort_other": "{{count}} leads",
+    "matchesOpen_one": "See the {{count}} matching lead for {{title}}",
+    "matchesOpen_other": "See the {{count}} matching leads for {{title}}",
+    "matchesNone": "Not offered in matching (booked, sold or not a live listing)"
   },
   "attention": {
     "details": "Listing {{score}}% complete",
@@ -104,11 +110,6 @@
     "price_above": "Priced {{pct}}% above similar listings",
     "price_below": "Priced {{pct}}% below similar listings"
   },
-  "group": {
-    "summary_one": "{{count}} property · {{range}}",
-    "summary_other": "{{count}} properties · {{range}}",
-    "avgPpsf": "avg ₹{{price}} / sq ft"
-  },
   "table": {
     "label": "Properties",
     "property": "Property",
@@ -118,6 +119,7 @@
     "price": "Price",
     "ppsf": "₹ / sq ft",
     "status": "Status",
+    "matches": "Matches",
     "health": "Listing",
     "healthLabel": "Listing {{score}}% complete"
   },

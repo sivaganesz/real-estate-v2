@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { buildSeed } from '@/data/seed'
 import { EMPTY_PROPERTY_FILTERS, parsePropertyQuery } from '@/lib/search'
-import { EMPTY_PILLS, combineFilters, filterList, groupByLocality, inTab, pillCount, propertyCsvColumns, tabCounts, toCsv, weeklyAdds, withoutCriterion } from './list'
+import { EMPTY_PILLS, combineFilters, filterList, inTab, pillCount, propertyCsvColumns, tabCounts, toCsv, weeklyAdds, withoutCriterion } from './list'
 
 const now = new Date('2026-11-27T10:00:00+05:30')
 const db = buildSeed(now)
@@ -38,16 +38,6 @@ describe('properties list', () => {
     const { inFilters, shown } = filterList(db.properties, { ...EMPTY_PROPERTY_FILTERS, cities: ['Bengaluru'] }, 'available')
     expect(inFilters.every((p) => p.location.city === 'Bengaluru')).toBe(true)
     expect(shown.every((p) => p.status === 'available' && p.location.city === 'Bengaluru')).toBe(true)
-  })
-
-  it('groups by locality with counts, price range and status split', () => {
-    const groups = groupByLocality(db.properties)
-    expect(groups.reduce((n, g) => n + g.properties.length, 0)).toBe(db.properties.length)
-    for (const g of groups) {
-      expect(g.minPrice).toBeLessThanOrEqual(g.maxPrice)
-      expect(Object.values(g.byStatus).reduce((a, b) => a + b, 0)).toBe(g.properties.length)
-    }
-    expect(groups[0].properties.length).toBeGreaterThanOrEqual(groups[groups.length - 1].properties.length)
   })
 
   it('counts weekly adds oldest first', () => {

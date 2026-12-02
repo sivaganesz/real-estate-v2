@@ -2,7 +2,8 @@
  * Property card (DESIGN_SYSTEM §11.4): a 4:3 image with a bottom scrim, the availability pill (top-left), the match ring
  * (top-right, in match context; hover/focus explains the score), the price badge (bottom-left); then locality · city,
  * the title, up to four spec chips (+N), price per sq ft and actions. No photo → a Peacock placeholder with the config.
- * Booked / sold cards render at 70% in match contexts.
+ * Booked / sold cards render at 70% in match contexts. `locationAside` sits at the right end of the locality · city row
+ * (the Properties list puts the matching-leads count there).
  */
 import type { ReactNode } from 'react'
 import { BedDouble, KeyRound, Ruler, ShieldCheck } from 'lucide-react'
@@ -22,12 +23,14 @@ import { cn } from '@/lib/utils'
 import { MatchExplain } from './match-explain'
 import { AvailabilityPill, SpecChip } from './property-pills'
 
-export function PropertyCard({ property: p, match, actions, more, className, to, selected, onSelectedChange }: {
+export function PropertyCard({ property: p, match, actions, more, locationAside, className, to, selected, onSelectedChange }: {
   property: Property
   match?: Match
   /** Footer actions (match context: Shortlist, Share, Schedule visit, Not interested). */
   actions?: ReactNode
   more?: ReactNode
+  /** Right end of the locality · city row; raised above the card's stretched link so it stays clickable. */
+  locationAside?: ReactNode
   className?: string
   /** Overrides the link target. */
   to?: string
@@ -82,7 +85,10 @@ export function PropertyCard({ property: p, match, actions, more, className, to,
         </span>
       </div>
       <div className="flex flex-1 flex-col gap-2 p-4">
-        <p className="truncate text-meta text-muted-foreground">{[p.location.locality, p.location.city].filter(Boolean).join(' · ')}</p>
+        <div className="flex items-center justify-between gap-2">
+          <p className="min-w-0 truncate text-meta text-muted-foreground">{[p.location.locality, p.location.city].filter(Boolean).join(' · ')}</p>
+          {locationAside && <div className="relative z-[1] shrink-0">{locationAside}</div>}
+        </div>
         <h3 className="truncate text-base font-semibold">
           <Link to={to ?? paths.property(p.id)} className="hover:underline focus-visible:underline focus-visible:outline-none after:absolute after:inset-0">{p.title}</Link>
         </h3>
