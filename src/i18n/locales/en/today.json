@@ -146,7 +146,9 @@
     "openLead": "Open lead",
     "openAppointment": "Open appointment",
     "more": "Quick actions",
-    "record": "Record"
+    "record": "Record",
+    "moreCount_one": "Show {{count}} more action",
+    "moreCount_other": "Show {{count}} more actions"
   },
   "log": {
     "title": "What happened with {{name}}?",
@@ -538,7 +540,9 @@
       "adminBody": "Ask for business numbers, find duplicate leads, check unsold inventory, or route leads in bulk.",
       "mgrPlaceholder": "e.g. Auto-assign the new leads · Who is overloaded today?",
       "adminPlaceholder": "e.g. Business summary for today · Find duplicate leads · Most unsold inventory",
-      "suggested": "Suggested now:"
+      "suggested": "Suggested now:",
+      "execPlaceholder": "Type what happened or ask anything, e.g. “Called {{name}}, no answer”",
+      "execPlaceholderPlain": "Type what happened or ask anything about your day"
     },
     "pipeline": {
       "eyebrow": "My pipeline",
@@ -630,6 +634,41 @@
       "idle_one": "No update for {{count}} day",
       "idle_other": "No update for {{count}} days",
       "moved": "{{name}} moved to {{status}}"
+    },
+    "banner": {
+      "toActOn_one": "{{count}} to act on",
+      "toActOn_other": "{{count}} to act on",
+      "live": "Live"
+    },
+    "stats": {
+      "visits_one": "Visit today",
+      "visits_other": "Visits today",
+      "nextVisit": "{{name}} · {{time}}",
+      "noVisitLeft": "None left today",
+      "overdue": "Overdue",
+      "overdueFirst": "{{name}} first",
+      "nothingLate": "Nothing late",
+      "streak": "Day streak",
+      "streakOn": "Active every day",
+      "streakStart": "Log a call to start",
+      "rank": "Team rank",
+      "rankOf": "of {{of}} this month",
+      "noRank": "Not ranked"
+    },
+    "timeline": {
+      "title": "Today's timeline",
+      "next": "Next: {{name}} · {{time}}",
+      "now": "Now {{time}}",
+      "earlier": "Earlier",
+      "dayDone": "Day done · {{time}}",
+      "kind": {
+        "done": "Done",
+        "overdue": "Overdue",
+        "visit": "Visit",
+        "followUp": "Follow-up",
+        "call": "Call"
+      },
+      "later": "Later"
     }
   }
 }

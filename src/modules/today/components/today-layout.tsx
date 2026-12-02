@@ -1,6 +1,6 @@
 /**
  * The building blocks of the Today pages (owner's design, all three roles): the deep teal greeting hero with its
- * actions and headline tiles (manager, admin), the plain greeting with white KPI cards (executive), the deep teal side panel beside it, the full-width AI command card, a segmented progress
+ * actions and headline tiles (manager, admin), the deep teal side panel beside it, the full-width AI command card, a segmented progress
  * bar, a lime "do it" button, and the small summary cards of the bottom row. Each role's view fills them with its own
  * data; nothing here knows about a role.
  */
@@ -64,52 +64,6 @@ export function TodayHeroCard({ now, role, greeting, brief, actions, tiles, foot
       )}
       {footer}
     </section>
-  )
-}
-
-/**
- * The executive greeting (sale-exective.html): no card, straight on the page — the date, the greeting, the AI brief and
- * two actions on the left; the KPI cards (children) on the right, bottom-aligned from lg.
- */
-export function TodayGreeting({ now, greeting, brief, actions, children }: { now: Date; greeting: string; brief: ReactNode; actions?: ReactNode; children?: ReactNode }) {
-  const { i18n } = useTranslation()
-  const date = new Intl.DateTimeFormat(i18n.language === 'ta' ? 'ta-IN' : 'en-IN', { weekday: 'long', day: 'numeric', month: 'long' }).format(now)
-  return (
-    <section data-testid="today-hero" aria-labelledby="today-greeting" className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
-      <div className="flex max-w-2xl min-w-0 flex-col gap-1">
-        <p className="text-meta font-medium text-muted-foreground">{date}</p>
-        <h1 id="today-greeting" className="text-[1.75rem] leading-tight font-[650] tracking-[-0.025em] text-balance text-foreground md:text-[2.25rem] [:lang(ta)_&]:tracking-normal">{greeting}</h1>
-        <div className="text-sm leading-relaxed text-pretty text-muted-foreground [&_strong]:text-foreground" data-testid="today-brief">
-          {brief}
-          <DemoAIBadge mode="simulated" className="ml-2 align-middle" />
-        </div>
-        {actions && <div className="flex flex-wrap items-center gap-2 pt-2">{actions}</div>}
-      </div>
-      {children}
-    </section>
-  )
-}
-
-/** A white KPI card for the greeting row: the number with a coloured icon beside it, the label below. */
-export function KpiCard({ label, value, icon: Icon, iconClass, valueClass, onClick, testId }: {
-  label: ReactNode; value: ReactNode; icon: LucideIcon; iconClass: string; valueClass?: string; onClick?: () => void; testId?: string
-}) {
-  const body = (
-    <>
-      <span className="flex items-center justify-between gap-2">
-        <span className={cn('text-xl leading-7 font-semibold tabular-nums', valueClass)}>{value}</span>
-        <Icon className={cn('size-4 shrink-0', iconClass)} aria-hidden="true" />
-      </span>
-      <span className="line-clamp-2 text-meta font-medium text-muted-foreground">{label}</span>
-    </>
-  )
-  const cls = 'flex h-full min-w-[7.5rem] flex-col gap-1 rounded-xl border bg-card p-4 text-left shadow-xs'
-  return (
-    <li data-testid={testId} className="min-w-0">
-      {onClick
-        ? <button type="button" onClick={onClick} className={cn(cls, 'w-full transition-colors duration-(--dur-fast) hover:border-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none')}>{body}</button>
-        : <div className={cls}>{body}</div>}
-    </li>
   )
 }
 

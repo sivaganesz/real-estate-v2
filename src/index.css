@@ -51,6 +51,8 @@
   --color-hero-muted: var(--hero-muted);
   --color-hero-accent: var(--hero-accent);
   --color-hero-accent-foreground: var(--hero-accent-foreground);
+  --color-sky-soft: var(--sky-soft);
+  --color-sky-strong: var(--sky-strong);
 
   /* semantic tones: text/solid + soft background + text-on-solid */
   --color-success: var(--success);
@@ -236,6 +238,14 @@
   --hero-muted: oklch(0.86 0.03 175);
   --hero-accent: oklch(0.93 0.13 125);
   --hero-accent-foreground: oklch(0.32 0.08 145);
+  /* executive Today banner: sky tint and the small day-done scene */
+  --sky-soft: oklch(0.965 0.028 205);
+  --sky-strong: oklch(0.925 0.045 215);
+  --sun: oklch(0.85 0.12 80);
+  --hill: oklch(0.88 0.07 150);
+  --bldg-2: oklch(0.74 0.065 218);
+  --bldg-3: oklch(0.62 0.08 220);
+  --window: oklch(0.97 0.05 95);
 
   /* semantic tones (text-on-white / dot / fill) */
   --success: oklch(0.52 0.125 155);
@@ -380,6 +390,13 @@
   --hero-muted: oklch(0.82 0.03 175);
   --hero-accent: oklch(0.88 0.13 125);
   --hero-accent-foreground: oklch(0.25 0.07 145);
+  --sky-soft: oklch(0.24 0.035 215);
+  --sky-strong: oklch(0.29 0.05 218);
+  --sun: oklch(0.82 0.1 85);
+  --hill: oklch(0.38 0.06 155);
+  --bldg-2: oklch(0.45 0.06 218);
+  --bldg-3: oklch(0.55 0.07 215);
+  --window: oklch(0.86 0.11 90);
 
   --success: oklch(0.76 0.14 155);
   --success-soft: oklch(0.27 0.045 158);
