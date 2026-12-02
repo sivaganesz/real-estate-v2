@@ -230,8 +230,9 @@ export const DEFAULT_TEMPLATES: MessageTemplate[] = [
   T('tpl-share-hi', 'share', 'hinglish', 'Hi {{firstName}}, jaisa baat hui thi, yeh rahe {{count}} options aapke liye:\n{{list}}\nBataiye kaunse dekhna chahenge.'),
 ]
 
-/** Bump when the seed changes in a way saved demo data should pick up (2: every client has its property). */
-export const SCHEMA_VERSION = 2
+/** Bump when the seed changes in a way saved demo data should pick up (2: every client has its property; 3: recent
+ * bookings for every executive). */
+export const SCHEMA_VERSION = 3
 
 /** Settings before the seed adds its demo rules (the seed sets rules and the round-robin cursor). */
 export const DEFAULT_SETTINGS: Settings = {
