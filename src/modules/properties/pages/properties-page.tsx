@@ -52,16 +52,6 @@ import {
 
 type View = 'grid' | 'table'
 const SORTS: PropertySort[] = ['', 'oldest', 'priceAsc', 'priceDesc', 'areaAsc', 'areaDesc']
-const VIEW_KEY = 'crm-e2e-properties-view'
-
-function readView(): View {
-  try {
-    const v = localStorage.getItem(VIEW_KEY)
-    return v === 'table' ? v : 'grid'
-  } catch {
-    return 'grid'
-  }
-}
 
 function download(name: string, text: string) {
   const blob = new Blob(['﻿', text], { type: 'text/csv;charset=utf-8' })
@@ -81,7 +71,8 @@ export default function PropertiesPage() {
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const { can, explain } = usePermission()
-  const [view, setViewState] = useState<View>(readView)
+  // the page always opens on the table (owner's choice); Cards is one click away for this visit
+  const [view, setView] = useState<View>('table')
   const [query, setQuery] = useState(params.get('q') ?? '')
   const [parsed, setParsed] = useState<Filters>(() => (params.get('q') ? parsePropertyQuery(params.get('q')!) : EMPTY_PROPERTY_FILTERS))
   // ?type= and ?city= come from chart click-throughs (Reports → Inventory) and preselect those pills
@@ -98,10 +89,6 @@ export default function PropertiesPage() {
   // Booked / Sold take listings out of every match list: ask first, like the property page does
   const [confirmStatus, setConfirmStatus] = useState<PropertyStatus | null>(null)
 
-  const setView = (v: View) => {
-    setViewState(v)
-    try { localStorage.setItem(VIEW_KEY, v) } catch { /* private mode: the view is not remembered */ }
-  }
   // read the sentence a moment after typing stops
   useEffect(() => {
     const id = window.setTimeout(() => {

@@ -2,7 +2,7 @@
  * /clients — booked and converted buyers (created automatically when a lead is Booked, effect E5). KPI cards (active
  * clients, booking value with a 6-month sparkline, loans in progress, pending documents), status tabs with counts,
  * search, executive and loan filters, sort, a table on desktop and cards on phones, each row showing the journey bar,
- * loan status and the documents progress.
+ * loan status and the documents progress. Only clients with a property in our inventory are listed (listedClients).
  */
 import { useMemo, useState } from 'react'
 import { BadgeIndianRupee, FileWarning, Landmark, UsersRound } from 'lucide-react'
@@ -34,7 +34,7 @@ import { fmtDate, inrShort } from '@/lib/format'
 import { visible } from '@/services/queries/visibility'
 import { ClientStatusPill, JourneyBar } from '../components/client-pills'
 import {
-  CLIENT_STATUSES, LOAN_STATUSES, bookingsByMonth, clientKpis, docsProgress, matchesClient, sortClients, type ClientFilters, type ClientSort, type ClientStatus,
+  CLIENT_STATUSES, LOAN_STATUSES, bookingsByMonth, clientKpis, docsProgress, listedClients, matchesClient, sortClients, type ClientFilters, type ClientSort, type ClientStatus,
 } from '../lib/client-queries'
 
 type Tab = 'all' | ClientStatus
@@ -52,7 +52,7 @@ export default function ClientsPage() {
   const [sort, setSort] = useState<ClientSort>('recent')
   const [page, setPage] = useState(0)
   const [pageSize, setPageSize] = useState(25)
-  const clients = useMemo(() => visible.clients(db, user), [db, user])
+  const clients = useMemo(() => listedClients(visible.clients(db, user), db.properties), [db, user])
   const prop = (c: Client) => db.properties.find((p) => p.id === c.propertyId)
   const ownerName = (c: Client) => db.users.find((u) => u.id === c.ownerId)?.name
   const rows = useMemo(

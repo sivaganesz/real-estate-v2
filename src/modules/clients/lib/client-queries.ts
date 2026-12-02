@@ -22,6 +22,15 @@ export const DOC_KEY: Record<string, string> = {
 export const flowStep = (s: ClientStatus) => CLIENT_FLOW.indexOf(s)
 
 /** The next step a user can move the client to (none at the end or when cancelled). */
+/**
+ * The clients the Clients page lists: those whose booked property is in our inventory. A client with no property
+ * (a sale recorded without one) keeps its record, lead and history; it is just not listed here.
+ */
+export function listedClients<C extends Pick<Client, 'propertyId'>>(clients: C[], properties: Pick<Property, 'id'>[]): C[] {
+  const ids = new Set(properties.map((p) => p.id))
+  return clients.filter((c) => !!c.propertyId && ids.has(c.propertyId))
+}
+
 export function nextStatus(s: ClientStatus): ClientStatus | undefined {
   const i = flowStep(s)
   return i >= 0 && i < CLIENT_FLOW.length - 1 ? CLIENT_FLOW[i + 1] : undefined
