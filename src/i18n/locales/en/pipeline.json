@@ -146,7 +146,9 @@
     "needsOwner": "Assign this lead first, then plan the follow-up.",
     "more_one": "{{count}} more stalled deal. Turn on \"Stalled only\" to see it.",
     "more_other": "{{count}} more stalled deals. Turn on \"Stalled only\" to see them.",
-    "planned": "Follow-up task added"
+    "planned": "Follow-up task added",
+    "noneTitle": "No stalled deals",
+    "noneBody": "Every open deal is within twice its stage target. The AI will flag a deal here as soon as it gets stuck."
   },
   "advice": {
     "firstCall": "Make the first call now: new leads go cold within hours.",
@@ -199,5 +201,46 @@
     "bookedHint": "Booking marks the property as Booked, creates the client record and a documents task.",
     "lostHint": "Open tasks and future visits for this lead are cancelled.",
     "convertedHint": "Marks the deal as won: the client becomes Converted and the property Sold."
+  },
+  "summary": {
+    "open": "Open leads",
+    "openSub": "{{value}} in open deals",
+    "winRate": "Win rate",
+    "winSub": "{{won}} won · {{lost}} lost",
+    "weakest": "Weakest step",
+    "weakestNone": "Not enough data yet",
+    "attention": "Needs attention",
+    "attentionSub": "{{overdue}} overdue · {{stalled}} stalled",
+    "vsBefore": "{{n}} vs before",
+    "bookedSub_one": "{{count}} booking · avg {{avg}}",
+    "bookedSub_other": "{{count}} bookings · avg {{avg}}",
+    "today": "Today",
+    "lost": "Lost · 90 days",
+    "lostSub_one": "{{count}} lead · {{reason}}",
+    "lostSub_other": "{{count}} leads · mostly {{reason}}",
+    "lostNone": "Nothing lost in the last 90 days",
+    "where": "Where they dropped · furthest stage reached",
+    "step": {
+      "new": "New",
+      "contacted": "Contacted",
+      "qualified": "Qualified",
+      "visit": "Visit",
+      "negotiation": "Negot."
+    },
+    "bookedTitle": "Booked",
+    "period": "Booked in",
+    "periods": {
+      "30": "30 days",
+      "90": "90 days",
+      "all": "All time"
+    },
+    "noneIn": {
+      "30": "the last 30 days",
+      "90": "the last 90 days",
+      "all": "all time"
+    },
+    "bookedLast": "None in {{period}} · last: {{name}}, {{days}} days ago ({{value}})",
+    "bookedNever": "No bookings yet",
+    "daysAgoN": "{{n}} days ago"
   }
 }

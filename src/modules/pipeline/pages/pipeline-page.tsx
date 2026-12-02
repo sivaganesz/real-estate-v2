@@ -11,7 +11,6 @@ import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { paths } from '@/app/paths'
-import { getAI } from '@/ai'
 import { AppointmentFormDialog } from '@/components/domain/appointment-form-dialog'
 import { StageChangeDialog } from '@/components/domain/stage-change-dialog'
 import { EmptyState } from '@/components/shared/empty-state'
@@ -36,14 +35,16 @@ import { stalledDeals } from '@/lib/stalled'
 import { changeStage } from '@/services/leads'
 import { visible } from '@/services/queries/visibility'
 import { PipelineAssistant, StalledDealsPanel } from '../components/pipeline-ai'
-import { PipelineKpis, StageAnalyticsStrip } from '../components/pipeline-analytics'
+import { StageAnalyticsStrip } from '../components/pipeline-analytics'
+import { PipelineSummary } from '../components/pipeline-summary'
+import { bookedWindow, lostWindow, weakestStep, type BookedPeriod } from '../lib/pipeline-summary'
 import { PipelineBoard } from '../components/pipeline-board'
 import { PipelineList } from '../components/pipeline-list'
 import { PipelineMobile } from '../components/pipeline-mobile'
 import { StageProgressStrip } from '../components/stage-progress-strip'
 import {
   activeFilterCount, boardStages, buildDeals, columnSummaries, dealValue, EMPTY_FILTERS, matchesDeal, NEEDS_DIALOG, pipelineFiltersFromParams, pipelineTotals,
-  sortDeals, stageAnalytics, UNASSIGNED, VALUE_BANDS, weeklySeries, wonDates, type DealSort, type PipelineFilters, type ValueBand,
+  sortDeals, stageAnalytics, UNASSIGNED, VALUE_BANDS, type DealSort, type PipelineFilters, type ValueBand,
 } from '../lib/pipeline'
 
 type View = 'board' | 'list'
@@ -104,11 +105,18 @@ export default function PipelinePage() {
   const totals = useMemo(() => pipelineTotals(shown), [shown])
   const analytics = useMemo(() => stageAnalytics(shown.map((d) => d.lead), stages, now), [shown, stages, now])
   const stalled = useMemo(() => stalledDeals(shown.map((d) => d.lead), db.settings, now, dealValue), [shown, db.settings, now])
-  const spark = useMemo(() => ({
-    created: weeklySeries(shown.map((d) => d.lead.createdAt), now),
-    won: weeklySeries(wonDates(shown.map((d) => d.lead)), now),
-  }), [shown, now])
   const listRows = useMemo(() => sortDeals(shown, sort, stages), [shown, sort, stages])
+  // the summary row: last 30 days booked and lost, the weakest step, and what needs attention
+  const dealValueOf = useMemo(() => { const m = new Map(shown.map((d) => [d.lead.id, d.value])); return (l: Lead) => m.get(l.id) ?? dealValue(l) }, [shown])
+  const [bookedPeriod, setBookedPeriod] = useState<BookedPeriod>(30)
+  const booked = useMemo(() => bookedWindow(shown.map((d) => d.lead), now, dealValueOf, bookedPeriod), [shown, now, dealValueOf, bookedPeriod])
+  const lost = useMemo(() => lostWindow(shown.map((d) => d.lead), now, dealValueOf), [shown, now, dealValueOf])
+  const weakest = useMemo(() => weakestStep(analytics), [analytics])
+  const attention = useMemo(() => {
+    const ids = new Set(shown.map((d) => d.lead.id))
+    const nowIso = now.toISOString()
+    return { overdue: db.tasks.filter((x) => x.status === 'open' && x.dueAt < nowIso && x.leadId && ids.has(x.leadId)).length, stalled: totals.stalled }
+  }, [shown, db.tasks, now, totals.stalled])
   const targets = useMemo(() => Object.fromEntries(db.settings.pipeline.stages.map((s) => [s.key, s.targetDays])), [db.settings])
   const valueOf = useMemo(() => {
     const m = new Map(deals.map((d) => [d.lead.id, d.value]))
@@ -252,9 +260,13 @@ export default function PipelinePage() {
     <div className="flex min-w-0 flex-col gap-5" data-testid="pipeline-page">
       {header}
       <StageProgressStrip summaries={summaries} onPick={pickStage} />
-      <PipelineKpis totals={totals} spark={spark} mode={getAI().mode} stalledOn={filters.stalledOnly} onStalled={() => setF({ stalledOnly: !filters.stalledOnly })} />
+      <PipelineSummary
+        totals={totals} openLeads={totals.openCount} weakest={weakest} attention={attention} booked={booked} lost={lost} users={db.users}
+        stalledOn={filters.stalledOnly} onStalled={() => setF({ stalledOnly: !filters.stalledOnly })} onStage={pickStage}
+        period={bookedPeriod} onPeriod={setBookedPeriod}
+      />
 
-      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="grid grid-cols-1 items-stretch gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <StalledDealsPanel stalled={stalled} now={now} value={valueOf} ownerName={ownerName} open={aiOpen} onOpenChange={setAiOpen} />
         <PipelineAssistant
           examples={examples}

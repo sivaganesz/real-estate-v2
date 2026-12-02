@@ -1,54 +1,16 @@
 /**
- * The analytics strip (master prompt §11 "conversion analytics per stage and stage-wise drop-off"): four KPI cards
- * (open value, the ✦ weighted forecast, stalled deals, win rate) and one tile per stage with the conversion to the next
+ * The stage analytics strip (master prompt §11 "conversion analytics per stage and stage-wise drop-off"): one tile per stage with the conversion to the next
  * stage, the drop-off and the average days spent there against the stage target.
  * The tiles share the row equally, so all stages fit on a desktop; where they cannot (tablet, phone) the row scrolls
  * sideways and a fade with a chevron on the clipped edge shows there is more.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { AlertTriangle, ArrowRight, ChevronLeft, ChevronRight, Hourglass, IndianRupee, Sparkles, Trophy } from 'lucide-react'
+import { ArrowRight, ChevronLeft, ChevronRight, Hourglass } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { DemoAIBadge } from '@/components/ai/demo-ai-badge'
-import { KpiCard } from '@/components/shared/kpi-card'
-import type { AIMode } from '@/ai/types'
 import type { PipelineStageKey } from '@/domain/types'
-import { inrShort } from '@/lib/format'
 import { stageTone } from '@/lib/tones'
 import { cn } from '@/lib/utils'
-import type { PipelineTotals, StageAnalytics } from '../lib/pipeline'
-
-export function PipelineKpis({ totals, spark, mode, stalledOn, onStalled }: {
-  totals: PipelineTotals
-  spark: { created: number[]; won: number[] }
-  mode: AIMode
-  stalledOn: boolean
-  onStalled: () => void
-}) {
-  const { t } = useTranslation('pipeline')
-  return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" data-testid="pipeline-kpis">
-      <KpiCard
-        highlight icon={IndianRupee} label={t('kpi.open')} value={inrShort(totals.openValue)}
-        hint={t('kpi.openHint', { count: totals.openCount })} spark={spark.created}
-      />
-      <KpiCard
-        tone="ai" icon={Sparkles} label={<span className="inline-flex flex-wrap items-center gap-1.5">{t('kpi.forecast')}<DemoAIBadge mode={mode} /></span>}
-        value={inrShort(totals.weighted)} hint={t('kpi.forecastHint')}
-        ring={{ value: totals.openValue ? Math.round((totals.weighted / totals.openValue) * 100) : 0, label: t('kpi.forecastRing') }}
-      />
-      <KpiCard
-        tone="danger" icon={AlertTriangle} label={t('kpi.stalled')} value={totals.stalled}
-        hint={stalledOn ? t('kpi.stalledOn') : t('kpi.stalledHint')} onClick={onStalled}
-        className={cn(stalledOn && 'ring-2 ring-danger/40')}
-      />
-      <KpiCard
-        tone="success" icon={Trophy} label={t('kpi.winRate')} value={`${totals.winRate}%`}
-        hint={t('kpi.winHint', { won: totals.wonCount, lost: totals.lostCount, value: inrShort(totals.wonValue) })}
-        spark={spark.won}
-      />
-    </div>
-  )
-}
+import type { StageAnalytics } from '../lib/pipeline'
 
 /** Which edges of a horizontally scrolling element hide content; follows scrolling and resizing. */
 function useScrollEdges() {

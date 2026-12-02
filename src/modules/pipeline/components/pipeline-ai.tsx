@@ -107,7 +107,7 @@ export function StalledDealsPanel({ stalled, now, value, ownerName, open, onOpen
   return (
     <section
       aria-labelledby="pipeline-ai-title"
-      className="rounded-xl border border-ai-border/70 bg-[radial-gradient(500px_circle_at_0_0,color-mix(in_oklch,var(--ai)_8%,transparent),transparent_60%)] bg-card p-4 shadow-card"
+      className="flex h-full flex-col rounded-xl border border-ai-border/70 bg-[radial-gradient(500px_circle_at_0_0,color-mix(in_oklch,var(--ai)_8%,transparent),transparent_60%)] bg-card p-4 shadow-card"
       data-testid="stalled-panel"
     >
       <div className="flex flex-wrap items-center gap-2">
@@ -121,8 +121,28 @@ export function StalledDealsPanel({ stalled, now, value, ownerName, open, onOpen
           <ChevronDown className={cn('transition-transform', open && 'rotate-180')} />{open ? t('pipeline:ai.hide') : t('pipeline:ai.show')}
         </Button>
       </div>
+      {/* collapsed: a quick read of what is stuck, so the row is never an empty bar */}
+      {!open && (
+        !top.length ? (
+          <div className="mt-3 flex flex-1 flex-col items-center justify-center gap-2 rounded-lg bg-success-soft/60 px-4 py-6 text-center" data-testid="stalled-none">
+            <span aria-hidden="true" className="flex size-10 items-center justify-center rounded-full bg-success-soft text-success"><ShieldCheck className="size-5" /></span>
+            <p className="text-sm font-semibold text-success">{t('pipeline:ai.noneTitle')}</p>
+            <p className="max-w-sm text-meta text-muted-foreground">{t('pipeline:ai.noneBody')}</p>
+          </div>
+        ) : (
+          <ul className="mt-3 flex flex-col divide-y rounded-lg border bg-card/70" data-testid="stalled-preview">
+            {top.map((s) => (
+              <li key={s.lead.id} className="flex items-center gap-3 px-3 py-2 text-sm">
+                <Link to={paths.lead(s.lead.id)} className="min-w-0 flex-1 truncate font-medium hover:underline">{s.lead.name}</Link>
+                <span className="shrink-0 text-meta text-danger tabular-nums">{t('pipeline:ai.overdue', { days: s.days, target: s.target })}</span>
+                <span className="w-16 shrink-0 text-right text-meta font-semibold tabular-nums">{inrShort(value(s.lead.id))}</span>
+              </li>
+            ))}
+          </ul>
+        )
+      )}
       {open && (
-        <div id="pipeline-ai-body" className="mt-3 flex flex-col gap-3">
+        <div id="pipeline-ai-body" className="mt-3 flex flex-1 flex-col gap-3">
           {failed ? (
             <ErrorState compact onRetry={load} body={t('pipeline:ai.failed')} />
           ) : summary ? (
@@ -134,9 +154,11 @@ export function StalledDealsPanel({ stalled, now, value, ownerName, open, onOpen
             </div>
           )}
           {!top.length ? (
-            <p className="flex items-center gap-2 rounded-lg bg-success-soft px-3 py-3 text-sm text-success">
-              <ShieldCheck className="size-4 shrink-0" aria-hidden="true" />{t('pipeline:ai.none')}
-            </p>
+<div className="flex flex-1 flex-col items-center justify-center gap-2 rounded-lg bg-success-soft/60 px-4 py-6 text-center" data-testid="stalled-none">
+              <span aria-hidden="true" className="flex size-10 items-center justify-center rounded-full bg-success-soft text-success"><ShieldCheck className="size-5" /></span>
+              <p className="text-sm font-semibold text-success">{t('pipeline:ai.noneTitle')}</p>
+              <p className="max-w-sm text-meta text-muted-foreground">{t('pipeline:ai.noneBody')}</p>
+            </div>
           ) : (
             <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
               {top.map((s) => {
