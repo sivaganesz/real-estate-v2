@@ -45,7 +45,12 @@ test('team: the on-leave prompt reassigns through the assign dialog with a recom
   // the auto option carries the Demo AI badge and a per-lead preview; on-leave people cannot be picked
   await expect(page.getByTestId('assign-auto')).toContainText(/Demo AI/i)
   await expect(page.getByTestId('assign-preview')).toBeVisible()
-  await expect(page.getByTestId('assign-person-u-farhan').getByRole('radio')).toBeDisabled()
+  // on leave: still listed and pickable, with a warning before confirming (then back to the recommendation)
+  await page.getByTestId('assign-person-u-farhan').click()
+  await expect(page.getByTestId('assign-leave-warning')).toContainText(/Farhan Qureshi is on leave/)
+  await expect(page.getByTestId('assign-confirm')).toContainText(/anyway/)
+  await page.getByTestId('assign-auto').click()
+  await expect(page.getByTestId('assign-leave-warning')).toHaveCount(0)
   await expect(page.getByTestId('assign-person-u-arjun')).toContainText(/open/i)
   await dialog.getByRole('textbox').fill('Covering while Farhan is away')
   await page.getByTestId('assign-confirm').click()

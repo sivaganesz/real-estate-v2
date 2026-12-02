@@ -349,10 +349,12 @@ test('assign dialog shows workload, follow-ups, today, conversion and availabili
     await expect(p).toContainText(/today/)
     await expect(p).toContainText(/Available|In a visit/)
   }
-  // on leave: shown with the return date, not pickable; deactivated: not offered
+  // on leave: shown with the return date and pickable, with a clear warning first; deactivated: not offered
   const farhan = dialog.getByTestId('assign-person-u-farhan')
   await expect(farhan).toContainText(/On leave until/)
-  await expect(farhan.getByRole('radio')).toBeDisabled()
+  await farhan.click()
+  await expect(dialog.getByTestId('assign-leave-warning')).toContainText(/on leave until/)
+  await expect(dialog.getByTestId('assign-confirm')).toHaveText('Assign to Farhan Qureshi anyway')
   await expect(dialog.getByTestId('assign-person-u-kavya')).toHaveCount(0)
   await shot(page, 'mgr-assign-dialog')
 
@@ -483,7 +485,7 @@ test('MGR-9: Needs attention offers "Assign", not "Reassign", for a lead still i
   expect(consoleProblems).toEqual([])
 })
 
-test('team availability: the manager puts Vikram on leave; auto-assign skips him and the dialog greys him out', async ({ page, consoleProblems }) => {
+test('team availability: the manager puts Vikram on leave; auto-assign skips him and the dialog warns before picking him', async ({ page, consoleProblems }) => {
   await asManager(page)
   await page.getByTestId('sidebar').getByTestId('nav-team').click()
   await expect(page).toHaveURL(/\/team$/)
@@ -505,7 +507,9 @@ test('team availability: the manager puts Vikram on leave; auto-assign skips him
 
   await page.goto('/leads/LEAD-1001')
   await page.getByRole('button', { name: /^Reassign$/ }).first().click()
-  await expect(page.getByTestId('assign-dialog').getByTestId('assign-person-u-vikram').getByRole('radio')).toBeDisabled()
+  // on leave: still listed and pickable, but picking him warns before confirming
+  await page.getByTestId('assign-dialog').getByTestId('assign-person-u-vikram').click()
+  await expect(page.getByTestId('assign-leave-warning')).toContainText(/Vikram Singh is on leave/)
   expect(consoleProblems).toEqual([])
 })
 

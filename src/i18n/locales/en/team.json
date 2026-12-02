@@ -120,6 +120,16 @@
     "activatedHint": "They are back in the auto-assignment pool."
   },
   "assign": {
+    "search": "Search by name",
+    "noMatch": "No one matches “{{q}}”",
+    "confirmAnyway": "Assign to {{name}} anyway",
+    "leaveWarn": "{{name}} is on leave",
+    "leaveWarnUntil": "{{name}} is on leave until {{until}}",
+    "leaveWarnBody_one": "The lead may wait until they are back: its follow-ups will fall due while they are away. Assign anyway only if they will pick it up, or choose someone available.",
+    "leaveWarnBody_other": "These {{count}} leads may wait until they are back: their follow-ups will fall due while they are away. Assign anyway only if they will pick them up, or choose someone available.",
+    "leaveToast": "They are on leave: keep an eye on the follow-ups",
+    "you": "You",
+    "confirmMe": "Assign to me",
     "titleOne": "Assign {{name}}",
     "titleMany_one": "Assign {{count}} lead",
     "titleMany_other": "Assign {{count}} leads",
