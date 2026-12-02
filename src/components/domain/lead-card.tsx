@@ -2,7 +2,8 @@
  * Lead card (DESIGN_SYSTEM §11.3): a 3 px top edge in the temperature colour; avatar, name, locality · configuration
  * and a score ring; temperature, stage and budget chips; the reason line (✦ Iris for AI-derived next actions); and a
  * footer with the last-contact badge, the owner avatar and Call / WhatsApp / More (hover-revealed on desktop, always
- * on touch). `compact` is the single 56 px row used on Today.
+ * on touch). `compact` is the single 56 px row used on Today. `matches` (the Leads card grid's matching-properties count)
+ * sits in the footer after the last-contact badge.
  */
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -21,13 +22,15 @@ import { useLeadFacts } from './use-lead-facts'
 
 const EDGE = { hot: 'before:bg-hot', warm: 'before:bg-warm', cold: 'before:bg-cold' } as const
 
-export function LeadCard({ lead, compact, reason, more, onOpen, className }: {
+export function LeadCard({ lead, compact, reason, more, matches, onOpen, className }: {
   lead: Lead
   compact?: boolean
   /** Overrides the derived reason line (e.g. "Visit at 11:00 today"). */
   reason?: ReactNode
   /** A "More" menu button (owner decides actions). */
   more?: ReactNode
+  /** Footer item after the last-contact badge; raised above the card's stretched link so a link in it works. */
+  matches?: ReactNode
   /** Open in a drawer instead of navigating. */
   onOpen?: () => void
   className?: string
@@ -87,6 +90,7 @@ export function LeadCard({ lead, compact, reason, more, onOpen, className }: {
       {reasonNode && <div className="relative z-[1] min-w-0">{reasonNode}</div>}
       <footer className="flex items-center gap-2 border-t pt-3">
         <LastContactBadge days={f.lastContactDays} breached={f.breached} />
+        {matches && <span className="relative z-[1] flex">{matches}</span>}
         <span className="flex-1" />
         {f.owner ? <span title={f.owner.name}><UserAvatar name={f.owner.name} size="xs" /></span> : <span className="text-meta text-warning">{t('domain:lead.unassigned')}</span>}
         <div className="relative z-[1] flex items-center opacity-100 transition-opacity md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100 pointer-coarse:opacity-100">

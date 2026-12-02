@@ -9,6 +9,11 @@
     "edit": "Edit lead"
   },
   "kpi": {
+    "newWeek": "New this week",
+    "newWeekHint": "Enquired in the last 7 days",
+    "ofTotal": "of {{total}} total",
+    "split": "{{converted}} converted · {{lost}} lost",
+    "splitLabel": "{{open}} open, {{converted}} converted, {{lost}} lost",
     "open": "Open leads",
     "openHint_one": "{{count}} new in the last 7 days",
     "openHint_other": "{{count}} new in the last 7 days",
@@ -113,6 +118,34 @@
     "delete": "Delete view {{name}}",
     "applied": "Showing “{{name}}”"
   },
+  "classic": {
+    "other": "Other leads",
+    "noFollowUp": "No follow-up",
+    "profile": "Profile of {{name}}",
+    "open": "Open",
+    "log": "Log",
+    "nextStep": "Next step",
+    "budget": "Budget",
+    "ready": "Ready to buy",
+    "lookingFor": "Looking for",
+    "where": "Where",
+    "matches": "Best matches",
+    "allMatches_one": "All {{count}}",
+    "allMatches_other": "All {{count}}",
+    "noMatches": "No matching properties yet.",
+    "askPlaceholder": "What happened with {{name}}? Type or speak…",
+    "askLabel": "Tell the assistant what happened with {{name}}",
+    "askSend": "Send to the assistant"
+  },
+  "matchCount": {
+    "full_one": "{{count}} matching property",
+    "full_other": "{{count}} matching properties",
+    "short_one": "{{count}} match",
+    "short_other": "{{count}} matches",
+    "open_one": "See the {{count}} matching property for {{name}}",
+    "open_other": "See the {{count}} matching properties for {{name}}",
+    "closed": "Closed leads are not matched"
+  },
   "list": {
     "label": "Leads",
     "select": "Select {{name}}",
@@ -126,6 +159,7 @@
     "lead": "Lead",
     "stage": "Stage",
     "score": "Score",
+    "matches": "Matches",
     "temperature": "Temperature",
     "priority": "Priority",
     "budget": "Budget",

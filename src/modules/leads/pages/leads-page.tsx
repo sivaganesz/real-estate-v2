@@ -1,18 +1,17 @@
 /**
  * /leads — the Leads list (master prompt §8; plan §8.3 M2 "List"). Header KPIs (click to filter), follow-up tabs with
  * counts (plus Unassigned for managers and admins), search that the AI can read as filters, filter pills, saved views,
- * three views (Today design · Table · Cards), sort, pagination, hover actions and bulk actions. Add lead opens the
+ * three views (Today design = the Classic list + profile card · Table · Cards), sort, pagination, hover actions and bulk actions. Add lead opens the
  * 3-step sheet; "Paste a message" opens it ready for paste-and-fill.
  */
 import { useMemo, useState } from 'react'
-import { AlarmClock, Download, Flame, LayoutGrid, ListTodo, Plus, Sparkles, Table2, UserX, Users, Wand2 } from 'lucide-react'
+import { AlarmClock, Download, Flame, LayoutGrid, ListTodo, PhoneOff, Plus, Sparkles, Table2, UserX, Users, Wand2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
 import { EmptyLeads } from '@/components/illustrations'
 import type { Density, TableSort } from '@/components/shared/data-table'
 import { EmptyState } from '@/components/shared/empty-state'
 import { FilteredEmpty } from '@/components/shared/filtered-empty'
-import { KpiCard } from '@/components/shared/kpi-card'
 import { PageHeader } from '@/components/shared/page-header'
 import { Pagination } from '@/components/shared/pagination'
 import { Segmented } from '@/components/shared/segmented'
@@ -28,12 +27,14 @@ import { downloadLeadsCsv } from '../components/export-csv'
 import { LeadDialogsProvider } from '../components/lead-dialogs'
 import { LeadsBulk } from '../components/leads-bulk'
 import { LeadsFilters } from '../components/leads-filters'
+import { LeadsKpi, SplitBar } from '../components/leads-kpis'
 import { LeadsTable } from '../components/leads-table'
 import { LEAD_COLUMNS } from '../lib/columns'
-import { LeadsCards, LeadsFocus } from '../components/leads-views'
+import { LeadsCards } from '../components/leads-views'
+import { LeadsClassic } from '../components/leads-classic'
 import { SavedViewsMenu } from '../components/saved-views-menu'
 import { useLeadItems, type LeadRow } from '../components/use-lead-items'
-import { headline, weeklyNew } from '../lib/list-stats'
+import { headline } from '../lib/list-stats'
 
 type View = 'focus' | 'table' | 'cards'
 type Tab = LeadTab | 'unassigned'
@@ -109,7 +110,7 @@ export default function LeadsPage() {
   }, [rows, filters, tab, now, dir])
   const pageRows = view === 'focus' ? filtered : filtered.slice(page * pageSize, (page + 1) * pageSize)
   const h = useMemo(() => headline(rows, now), [rows, now])
-  const spark = useMemo(() => weeklyNew(rows.map((r) => r.lead), now), [rows, now])
+  const closed = useMemo(() => ({ converted: rows.filter((r) => r.lead.stage === 'converted').length, lost: rows.filter((r) => r.lead.stage === 'lost').length }), [rows])
   const active = filterCount(filters)
 
   const clearAll = () => {
@@ -168,13 +169,23 @@ export default function LeadsPage() {
           }
         />
 
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <KpiCard label={t('leads:kpi.open')} value={h.open} icon={Users} spark={isPhone ? undefined : spark} hint={t('leads:kpi.openHint', { count: h.newThisWeek })} onClick={clearAll} />
-          <KpiCard label={t('leads:kpi.hot')} value={h.hot} icon={Flame} tone="hot" ring={{ value: h.open ? (h.hot / h.open) * 100 : 0, label: t('leads:kpi.hotShare') }} onClick={() => changeFilters({ ...filters, temperatures: ['hot'] })} hint={t('leads:kpi.hotHint')} />
-          <KpiCard label={t('leads:kpi.overdue')} value={h.overdue} icon={AlarmClock} tone={h.overdue ? 'danger' : 'success'} ring={{ value: h.open ? (h.overdue / h.open) * 100 : 0, label: t('leads:kpi.overdueShare') }} onClick={() => setParam('tab', 'overdue')} hint={t('leads:kpi.overdueHint')} />
+        {/* five cards: 2 per row on phones (the last spans both), 3 + 2 on tablets, one row from xl */}
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-6 xl:grid-cols-5 max-md:[&>:last-child]:col-span-2 md:[&>*]:col-span-2 md:[&>:nth-child(n+4)]:col-span-3 xl:[&>*]:col-span-1 xl:[&>:nth-child(n+4)]:col-span-1">
+          <LeadsKpi
+            label={t('leads:kpi.open')} icon={Users} tone="primary" value={h.open} suffix={t('leads:kpi.ofTotal', { total: rows.length })} onClick={clearAll} testId="kpi-open"
+            caption={t('leads:kpi.split', { converted: closed.converted, lost: closed.lost })}
+          >
+            <SplitBar
+              label={t('leads:kpi.splitLabel', { open: h.open, converted: closed.converted, lost: closed.lost })}
+              parts={[{ value: h.open, className: 'bg-primary' }, { value: closed.converted, className: 'bg-success' }, { value: closed.lost, className: 'bg-danger' }]}
+            />
+          </LeadsKpi>
+          <LeadsKpi label={t('leads:kpi.overdue')} icon={AlarmClock} tone={h.overdue ? 'danger' : 'success'} value={h.overdue} caption={t('leads:kpi.overdueHint')} onClick={() => setParam('tab', 'overdue')} testId="kpi-overdue" />
+          <LeadsKpi label={t('leads:kpi.hot')} icon={Flame} tone="hot" value={h.hot} caption={t('leads:kpi.hotHint')} onClick={() => changeFilters({ ...filters, temperatures: ['hot'] })} testId="kpi-hot" />
           {manager
-            ? <KpiCard label={t('leads:kpi.unassigned')} value={h.unassigned} icon={UserX} tone={h.unassigned ? 'warning' : 'success'} ring={{ value: h.open ? (h.unassigned / h.open) * 100 : 0, label: t('leads:kpi.unassignedShare') }} onClick={() => setParam('tab', 'unassigned')} hint={t('leads:kpi.slaHint', { count: h.unassignedSla })} />
-            : <KpiCard label={t('leads:kpi.sla')} value={h.sla} icon={AlarmClock} tone={h.sla ? 'danger' : 'success'} ring={{ value: h.open ? (h.sla / h.open) * 100 : 0, label: t('leads:kpi.slaShare') }} onClick={() => changeFilters({ ...filters, attn: 'uncontacted' })} hint={t('leads:kpi.slaExecHint')} />}
+            ? <LeadsKpi label={t('leads:kpi.unassigned')} icon={UserX} tone={h.unassigned ? 'warning' : 'success'} value={h.unassigned} caption={t('leads:kpi.slaHint', { count: h.unassignedSla })} onClick={() => setParam('tab', 'unassigned')} testId="kpi-unassigned" />
+            : <LeadsKpi label={t('leads:kpi.sla')} icon={PhoneOff} tone={h.sla ? 'danger' : 'success'} value={h.sla} caption={t('leads:kpi.slaExecHint')} onClick={() => changeFilters({ ...filters, attn: 'uncontacted' })} testId="kpi-sla" />}
+          <LeadsKpi label={t('leads:kpi.newWeek')} icon={Sparkles} tone="violet" value={h.newThisWeek} caption={t('leads:kpi.newWeekHint')} onClick={() => changeFilters({ ...filters, createdWithin: 7 })} testId="kpi-new" />
         </div>
 
         <Segmented
@@ -211,7 +222,7 @@ export default function LeadsPage() {
           <p className="-mt-2 text-meta text-muted-foreground" aria-live="polite">{t('leads:list.showing', { count: filtered.length, total: rows.length })}</p>
         )}
 
-        {view === 'focus' && <LeadsFocus rows={pageRows} now={now} empty={empty} />}
+        {view === 'focus' && <LeadsClassic rows={pageRows} now={now} empty={empty} />}
         {view === 'table' && (
           <LeadsTable
             rows={pageRows} sort={tableSort} onSort={onSort} selected={selected} onSelectedChange={setSelected}

@@ -1,7 +1,7 @@
 /**
- * The Leads table (DESIGN_SYSTEM §11.7): lead, stage, temperature + score ring, priority, budget, location, source,
- * executive, next follow-up and aging, with sortable headers, selection for bulk actions and a hover action cluster
- * (Call · WhatsApp · Log · More) that never pushes layout. On phones the rows become stacked lead cards.
+ * The Leads table (DESIGN_SYSTEM §11.7): lead, stage, budget, location, matching properties, temperature + score ring,
+ * then priority, source, executive and aging, and the next follow-up last; with sortable headers, selection for bulk
+ * actions and a hover action cluster (Call · WhatsApp · Log · More) that never pushes layout. On phones the rows become stacked lead cards.
  */
 import { ClipboardList } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -23,6 +23,7 @@ import { localDay } from '@/lib/dates'
 import { cn } from '@/lib/utils'
 import type { ReactNode } from 'react'
 import { LeadActionsMenu } from './lead-actions-menu'
+import { LeadMatchCount } from './lead-match-count'
 import { useLeadDialogs } from './lead-dialogs-context'
 import type { LeadRow } from './use-lead-items'
 
@@ -86,6 +87,8 @@ export function LeadsTable({ rows, sort, onSort, selected, onSelectedChange, den
   }
 
   const columns: Column<LeadRow>[] = [
+    // the order the owner asked for: Lead · Stage · Budget · Location · Matches · Score, with Next follow-up always the
+    // last column; the other columns (shown from xl / 2xl, or hidden in the Columns menu) sit before it
     {
       key: 'name', header: t('leads:col.lead'), sortable: true, className: 'lg:min-w-56',
       cell: (r) => (
@@ -107,16 +110,6 @@ export function LeadsTable({ rows, sort, onSort, selected, onSelectedChange, den
       cell: (r) => <><StagePill stage={r.lead.stage} className="max-lg:hidden" /><StagePill stage={r.lead.stage} short className="lg:hidden" /></>,
     },
     {
-      key: 'score', header: t('leads:col.score'), sortable: true,
-      cell: (r) => (
-        <span className="flex items-center gap-2">
-          <ScoreRing score={r.score} size={32} label={t('domain:lead.score')} />
-          <TemperaturePill value={r.temperature} className="max-lg:hidden" />
-        </span>
-      ),
-    },
-    { key: 'priority', header: t('leads:col.priority'), hideBelow: '2xl', cell: (r) => (r.priority ? <PriorityPill value={r.priority} /> : null) },
-    {
       key: 'budget', header: t('leads:col.budget'), align: 'right', hideBelow: 'lg',
       cell: (r) => {
         const q = r.lead.requirement
@@ -127,6 +120,17 @@ export function LeadsTable({ rows, sort, onSort, selected, onSelectedChange, den
       key: 'location', header: t('leads:col.location'), hideBelow: 'xl', className: 'max-w-48',
       cell: (r) => <span className="block truncate text-meta">{[...r.lead.requirement.localities, ...(r.lead.requirement.localities.length ? [] : r.lead.requirement.cities)].join(', ') || '—'}</span>,
     },
+    { key: 'matches', header: t('leads:col.matches'), align: 'right', cell: (r) => <LeadMatchCount lead={r.lead} count={r.matches} /> },
+    {
+      key: 'score', header: t('leads:col.score'), sortable: true,
+      cell: (r) => (
+        <span className="flex items-center gap-2">
+          <ScoreRing score={r.score} size={32} label={t('domain:lead.score')} />
+          <TemperaturePill value={r.temperature} className="max-lg:hidden" />
+        </span>
+      ),
+    },
+    { key: 'priority', header: t('leads:col.priority'), hideBelow: '2xl', cell: (r) => (r.priority ? <PriorityPill value={r.priority} /> : null) },
     { key: 'source', header: t('leads:col.source'), hideBelow: '2xl', cell: (r) => <SourcePill source={r.lead.source} /> },
     ...(scope('lead.view') !== 'own' ? [{
       key: 'owner', header: t('leads:col.owner'), hideBelow: 'xl' as const,
@@ -134,8 +138,8 @@ export function LeadsTable({ rows, sort, onSort, selected, onSelectedChange, den
         ? <span className="flex items-center gap-1.5 text-meta"><UserAvatar name={r.ownerName} size="xs" /><span className="truncate">{r.ownerName}</span></span>
         : <span className="rounded-full bg-warning-soft px-2 py-0.5 text-meta font-medium text-warning">{t('domain:lead.unassigned')}</span>),
     }] : []),
-    { key: 'followUp', header: t('leads:col.followUp'), sortable: true, hideBelow: 'md', cell: followUp },
     { key: 'aging', header: t('leads:col.aging'), hideBelow: '2xl', cell: (r) => <AgingBadge aging={r.aging} /> },
+    { key: 'followUp', header: t('leads:col.followUp'), sortable: true, hideBelow: 'md', cell: followUp },
   ]
 
   return (

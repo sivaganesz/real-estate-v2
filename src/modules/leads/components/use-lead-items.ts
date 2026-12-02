@@ -8,12 +8,14 @@ import { useCurrentUser } from '@/hooks/use-current-user'
 import { useWholeDb } from '@/hooks/use-db'
 import { useNow } from '@/hooks/use-now'
 import { classificationOf } from '@/lib/classification'
-import { contactAging, leadItems, type ContactAging, type LeadItem } from '@/lib/lead-queries'
+import { contactAging, isActive, leadItems, type ContactAging, type LeadItem } from '@/lib/lead-queries'
+import { propertiesForLead } from '@/lib/matching'
 import { suggestNext, type NextAction } from '@/lib/next-action'
 import { leadScore, priorityFor } from '@/lib/scoring'
 import { visible } from '@/services/queries/visibility'
 
-export type LeadRow = LeadItem & { aging: ContactAging; next: NextAction | null; ownerName?: string }
+/** `matches`: how many properties fit (the Matching list's length); null for closed leads, which are not matched. */
+export type LeadRow = LeadItem & { aging: ContactAging; next: NextAction | null; ownerName?: string; matches: number | null }
 
 export function useLeadItems(): { rows: LeadRow[]; byId: Map<ID, LeadRow>; now: Date } {
   const db = useWholeDb()
@@ -35,6 +37,7 @@ export function useLeadItems(): { rows: LeadRow[]; byId: Map<ID, LeadRow>; now: 
       aging: contactAging(x.lead, db.settings.sla, now),
       next: suggestNext(x.lead, { appointments: db.appointments, tasks: db.tasks, properties: db.properties, settings: db.settings, now }),
       ownerName: x.lead.ownerId ? names.get(x.lead.ownerId) : undefined,
+      matches: isActive(x.lead) ? propertiesForLead(x.lead, db.properties, db.settings, now).length : null,
     }))
     return { rows, byId: new Map(rows.map((r) => [r.lead.id, r])), now }
   }, [db, user, now])
