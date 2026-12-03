@@ -44,6 +44,8 @@ export function bookedWindow(leads: Lead[], now: Date, value: Value, period: Boo
   const lastLead = all.at(-1)
   return {
     value: total, count: list.length, avg: list.length ? Math.round(total / list.length) : 0,
+    /** Of those bookings, how many have since moved on to Won (the stage bar counts them under Won, not Booked). */
+    nowWon: list.filter((l) => l.stage === 'converted').length,
     change: prev === null ? null : list.length - prev, owners: [...new Set(list.map((l) => l.ownerId).filter((x): x is ID => !!x))], steps,
     since: new Date(since).toISOString(),
     last: lastLead ? { name: lastLead.name, daysAgo: Math.floor((end - at(lastLead)) / DAY), value: value(lastLead) } : null,

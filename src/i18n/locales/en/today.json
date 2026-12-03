@@ -39,10 +39,18 @@
       "stalled_other": "{{count}} deals are stalled."
     },
     "admin": {
-      "summary": "{{newLeads}} new leads and {{visits}} site visits today, {{bookings}} bookings this month and {{pipeline}} in the open pipeline.",
+      "summary": "$t(today:brief.admin.n.newLeads, {\"count\": {{newLeads}} }) and $t(today:brief.admin.n.visits, {\"count\": {{visits}} }) today, $t(today:brief.admin.n.bookings, {\"count\": {{bookings}} }) this month and {{pipeline}} in the open pipeline.",
       "noAlerts": "No system alerts.",
       "alerts_one": "{{count}} system alert needs a look.",
-      "alerts_other": "{{count}} system alerts need a look."
+      "alerts_other": "{{count}} system alerts need a look.",
+      "n": {
+        "newLeads_one": "{{count}} new lead",
+        "newLeads_other": "{{count}} new leads",
+        "visits_one": "{{count}} site visit",
+        "visits_other": "{{count}} site visits",
+        "bookings_one": "{{count}} booking",
+        "bookings_other": "{{count}} bookings"
+      }
     }
   },
   "hero": {
@@ -474,7 +482,8 @@
   },
   "insight": {
     "bestSource": "{{source}} converts best: {{pct}}% of its {{count}} leads booked.",
-    "conversion": "Overall conversion is {{pct}}%, with {{count}} deals closed this month.",
+    "conversion_one": "Overall conversion is {{pct}}%, with {{count}} deal closed this month.",
+    "conversion_other": "Overall conversion is {{pct}}%, with {{count}} deals closed this month.",
     "short": {
       "bestSource": "{{source}} converts best",
       "lostReason": "Lost to {{reason}}: {{count}}",

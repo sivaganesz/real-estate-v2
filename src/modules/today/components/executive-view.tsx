@@ -6,7 +6,7 @@
  * spotlight. Below lg everything is one column in the order hero, your day, assistant, priorities, appointments, …
  */
 import { useMemo } from 'react'
-import { ArrowRight, CalendarClock, CalendarDays, Clock, Flame, ListChecks, PartyPopper, Phone, PhoneForwarded, Sparkles, Target, Trophy, UserPlus } from 'lucide-react'
+import { ArrowRight, CalendarDays, Clock, Flame, PartyPopper, Phone, Sparkles, Trophy, UserPlus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 import { paths } from '@/app/paths'
@@ -24,7 +24,6 @@ import { visible } from '@/services/queries/visibility'
 import { greetingKey } from '../lib/brief'
 import { doneTodayItems, spotlightLeads } from '../lib/exec-summary'
 import { itemKey, reasonParams } from '../lib/slots'
-import { AIQuickCommand } from './ai-quick-command'
 import { AppointmentsTimeline } from './appointments-timeline'
 import { LeadSections, MatchesCard, TargetsCard, VisitedStrip } from './exec-cards'
 import { ClientMotionCard, PipelineCard, SpotlightCard } from './exec-summary-cards'
@@ -65,13 +64,6 @@ export function ExecutiveView() {
   const nextAppt = data.nextAppointment
   const nextApptLead = nextAppt?.leadId ? db.leads.find((l) => l.id === nextAppt.leadId) : undefined
   const pick = useMemo(() => (top || nextAppt ? undefined : spotlightLeads(ownOpen, db, now, 1)[0]), [top, nextAppt, ownOpen, db, now])
-  const first = firstName(top?.params.name ? String(top.params.name) : '')
-  const suggestions = [
-    { label: t('assistant.chips.next'), command: 'Who should I call next?', icon: PhoneForwarded },
-    ...(first ? [{ label: t('assistant.chips.reschedule', { name: first }), command: `Reschedule ${first}'s follow-up to tomorrow 5 PM`, icon: CalendarClock }] : []),
-    { label: t('assistant.chips.tasks'), command: "Show today's pending tasks", icon: ListChecks },
-    { label: t('assistant.chips.target'), command: "What's left for my target this month?", icon: Target },
-  ]
   const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   const reason = top ? t(`reason.${top.reasonKey}`, reasonParams(top, (k, p) => t(k, p))) : ''
   // today's timeline and the Your day road: what was done, then the open priorities, plus today's appointments
@@ -91,8 +83,6 @@ export function ExecutiveView() {
   const timelineEvents = [...doneEvents, ...openEvents, ...apptEvents]
   const firstOverdue = data.items.find((it) => it.overdue)
   const rank = data.rank
-  // the command box example uses a lead from the executive's own list
-  const exampleName = first || firstName(ownOpen[0]?.name ?? '')
 
   return (
     <div className="flex flex-col gap-6" data-testid="today-executive">
@@ -189,10 +179,6 @@ export function ExecutiveView() {
             </TodaySidePanel>
         }
       />
-
-      <section aria-label={t('v2.command.execTitle')} className="rounded-2xl border bg-card p-3 shadow-card md:p-4">
-        <AIQuickCommand bare suggestions={suggestions} placeholder={exampleName ? t('v2.command.execPlaceholder', { name: exampleName }) : t('v2.command.execPlaceholderPlain')} />
-      </section>
 
       {/* two independent columns from lg (the shorter follows the scroll); below lg one list in the order priorities,
           appointments, targets, then the rest (DS §14 rule 4) */}

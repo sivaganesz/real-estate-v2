@@ -19,7 +19,7 @@ export function AIFab({ onOpen, hidden }: { onOpen: () => void; hidden?: boolean
           onClick={onOpen}
           aria-label={t('shell:ai.open')}
           aria-keyshortcuts="Control+K Meta+K"
-          className="fixed right-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 flex size-12 items-center justify-center rounded-full bg-ai-gradient text-ai-foreground shadow-lg transition-transform duration-(--dur-fast) hover:scale-105 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none md:right-6 md:bottom-6"
+          className="fixed right-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 hidden size-12 items-center md:flex justify-center rounded-full bg-ai-gradient text-ai-foreground shadow-lg transition-transform duration-(--dur-fast) hover:scale-105 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none md:right-6 md:bottom-6"
         >
           <Sparkles className="size-5" strokeWidth={1.75} aria-hidden="true" />
         </button>

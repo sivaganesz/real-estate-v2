@@ -141,7 +141,7 @@ export function PipelineBoard({ stages, deals, summaries, now, onMove, onOpen }:
       accessibility={{ announcements, screenReaderInstructions: { draggable: t('pipeline:dnd.instructions') } }}
     >
       <div
-        className="-mx-4 overflow-x-auto bg-canvas px-4 pb-4 md:-mx-6 md:px-6"
+        className="-mx-4 overflow-x-auto bg-canvas px-4 pb-4 md:mr-0 md:-ml-6 md:pr-0 md:pl-6"
         role="region"
         aria-label={t('pipeline:board.label')}
         data-testid="pipeline-board"

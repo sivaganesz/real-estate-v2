@@ -856,14 +856,13 @@ test('asking about another executive\'s lead says it is not on your list instead
   expect(consoleProblems).toEqual([])
 })
 
-test('Today Ask understands a Hinglish follow-up reschedule (EXE-10)', async ({ page, consoleProblems }) => {
+test('the assistant understands a Hinglish follow-up reschedule (EXE-10)', async ({ page, consoleProblems }) => {
   await page.goto('/today')
   await switchTo(page, 'profile-u-vikram')
-  await page.getByTestId('today-ai-input').fill('Rohan ka follow-up kal shaam 6 baje karo')
-  await page.getByTestId('today-ai-input').press('Enter')
-  await page.waitForTimeout(800)
-  await page.getByTestId('today-ai').screenshot({ path: 'notes/screens/qa/executive/exe-10-hinglish-reschedule.png' })
-  await expect(page.getByTestId('today-ai').getByTestId('proposal-confirm')).toBeVisible()
+  // free-text commands live in the global assistant (Ctrl+K)
+  const answer = await askPanel(page, 'Rohan ka follow-up kal shaam 6 baje karo')
+  await page.getByTestId('ai-panel').screenshot({ path: 'notes/screens/qa/executive/exe-10-hinglish-reschedule.png' })
+  await expect(answer.getByTestId('proposal-confirm').or(page.getByTestId('ai-panel').getByTestId('proposal-confirm')).first()).toBeVisible()
   expect(consoleProblems).toEqual([])
 })
 

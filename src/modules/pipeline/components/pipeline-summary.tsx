@@ -118,7 +118,7 @@ export function PipelineSummary({ totals, openLeads, weakest, attention, booked,
           <span className="flex items-center justify-between gap-2">
             <span className="truncate text-meta text-white/85">
               {booked.count
-                ? t('pipeline:summary.bookedSub', { count: booked.count, avg: inrShort(booked.avg) })
+                ? [t('pipeline:summary.bookedSub', { count: booked.count, avg: inrShort(booked.avg) }), booked.nowWon ? t('pipeline:summary.nowWon', { count: booked.nowWon }) : ''].filter(Boolean).join(' · ')
                 : booked.last
                   ? t('pipeline:summary.bookedLast', { period: t(`pipeline:summary.noneIn.${period}`), name: booked.last.name, days: booked.last.daysAgo, value: inrShort(booked.last.value) })
                   : t('pipeline:summary.bookedNever')}

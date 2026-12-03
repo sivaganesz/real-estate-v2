@@ -15,7 +15,7 @@
   "filteredEmpty": "No deals match these filters",
   "filters": {
     "search": "Search deals",
-    "searchPlaceholder": "Name, phone, property or executive",
+    "searchPlaceholder": "Search name, phone or property",
     "owner": "Executive",
     "stage": "Stage",
     "source": "Source",
@@ -241,7 +241,7 @@
       "visit": "Visit",
       "negotiation": "Negot."
     },
-    "bookedTitle": "Booked",
+    "bookedTitle": "Bookings",
     "period": "Booked in",
     "periods": {
       "30": "30 days",
@@ -255,6 +255,8 @@
     },
     "bookedLast": "None in {{period}} · last: {{name}}, {{days}} days ago ({{value}})",
     "bookedNever": "No bookings yet",
-    "daysAgoN": "{{n}} days ago"
+    "daysAgoN": "{{n}} days ago",
+    "nowWon_one": "{{count}} now won",
+    "nowWon_other": "{{count}} now won"
   }
 }

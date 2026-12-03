@@ -98,7 +98,7 @@ export function AppShell() {
             <MobileProfileButton />
           </div>
         </header>
-        <main id="main" tabIndex={-1} className="mx-auto w-full max-w-[1600px] flex-1 px-4 pt-5 pb-28 outline-none md:px-6 md:pt-6 md:pb-10 lg:px-8">
+        <main id="main" tabIndex={-1} className="mx-auto w-full max-w-[1600px] flex-1 px-4 pt-5 pb-28 outline-none md:pt-6 md:pr-20 md:pb-24 md:pl-6 lg:pl-8">
           <div key={user.id} className="animate-in fade-in duration-200">
             <RouteErrorBoundary key={pathname} onGoHome={() => navigate('/today')}>
               <Suspense fallback={<PageFallback />}>

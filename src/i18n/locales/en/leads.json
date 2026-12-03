@@ -55,7 +55,7 @@
   },
   "filters": {
     "search": "Search leads",
-    "placeholder": "Name, phone, place — or a sentence like “hot NRI leads in Gurugram under 4 cr”",
+    "placeholder": "Search or describe, e.g. hot NRI leads",
     "stage": "Stage",
     "temperature": "Temperature",
     "priority": "Priority",

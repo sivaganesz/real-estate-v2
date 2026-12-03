@@ -147,8 +147,9 @@ export function LeadsClassic({ rows, now, empty }: { rows: LeadRow[]; now: Date;
                       {/* fixed slot: the matches count lines up down the list whatever the name length */}
                       <span className="hidden w-24 shrink-0 sm:flex">{r.matches !== null && <LeadMatchCount lead={l} count={r.matches} link={false} label />}</span>
                       <span className="flex w-36 shrink-0 flex-col items-end gap-1 text-right text-meta">
-                        <span className="inline-flex items-center gap-1.5 text-foreground">
-                          <span aria-hidden="true" className={cn('size-1.5 rounded-full', stageTone[l.stage].solid)} />
+                        {/* the dot sits inline, so it stays next to the first word when the status wraps */}
+                        <span className="text-foreground">
+                          <span aria-hidden="true" className={cn('mr-1.5 inline-block size-1.5 rounded-full align-middle', stageTone[l.stage].solid)} />
                           <StageText stage={l.stage} clientId={l.clientId} />
                         </span>
                         <span className="tabular-nums">{followUp(r)}</span>

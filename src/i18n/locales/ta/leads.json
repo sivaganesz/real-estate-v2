@@ -55,7 +55,7 @@
   },
   "filters": {
     "search": "லீட்களைத் தேடு",
-    "placeholder": "பெயர், தொலைபேசி, இடம் — அல்லது “hot NRI leads in Gurugram under 4 cr” போன்ற வாக்கியம்",
+    "placeholder": "தேடு அல்லது விவரி, எ.கா. hot NRI leads",
     "stage": "நிலை",
     "temperature": "வெப்பநிலை",
     "priority": "முன்னுரிமை",

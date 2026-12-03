@@ -154,15 +154,26 @@
     "title": "AI summary",
     "empty": "Not enough data in this period for a summary.",
     "ask": "Ask the assistant",
-    "leadsNew": "{{count}} new leads came in this period.",
-    "leadsUp": "{{count}} new leads, up {{pct}}% on the previous period.",
-    "leadsDown": "{{count}} new leads, down {{pct}}% on the previous period.",
-    "bookings": "{{count}} bookings worth {{value}}.",
+    "leadsNew_one": "{{count}} new lead came in this period.",
+    "leadsNew_other": "{{count}} new leads came in this period.",
+    "leadsUp_one": "{{count}} new lead, up {{pct}}% on the previous period.",
+    "leadsUp_other": "{{count}} new leads, up {{pct}}% on the previous period.",
+    "leadsDown_one": "{{count}} new lead, down {{pct}}% on the previous period.",
+    "leadsDown_other": "{{count}} new leads, down {{pct}}% on the previous period.",
+    "bookings_one": "{{count}} booking worth {{value}}.",
+    "bookings_other": "{{count}} bookings worth {{value}}.",
     "dropOff": "The biggest drop is {{from}} → {{to}}: {{pct}}% do not move on.",
     "source": "{{source}} turns {{pct}}% of its leads into site visits, the best of any source.",
     "lost": "Top lost reason: {{reason}} ({{count}}).",
-    "stalled": "{{count}} open deals are stalled in their stage.",
-    "bestExec": "{{name}} leads with {{bookings}} bookings and {{visits}} visits."
+    "stalled_one": "{{count}} open deal is stalled in its stage.",
+    "stalled_other": "{{count}} open deals are stalled in their stage.",
+    "bestExec": "{{name}} leads with $t(reports:summary.n.bookings, {\"count\": {{bookings}} }) and $t(reports:summary.n.visits, {\"count\": {{visits}} }).",
+    "n": {
+      "bookings_one": "{{count}} booking",
+      "bookings_other": "{{count}} bookings",
+      "visits_one": "{{count}} visit",
+      "visits_other": "{{count}} visits"
+    }
   },
   "drill": {
     "count_one": "{{count}} record",

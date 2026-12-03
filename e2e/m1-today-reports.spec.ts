@@ -91,20 +91,24 @@ test('executive Today: one-click actions change data and the list re-ranks at on
   expect(consoleProblems).toEqual([])
 })
 
-test('the inline Today assistant changes data only after Confirm', async ({ page, consoleProblems }) => {
+test('the global assistant changes Today data only after Confirm', async ({ page, consoleProblems }) => {
   await page.goto('/today')
   await switchTo(page, 'profile-u-arjun')
   // count() does not wait: let the list render first
   await expect(page.getByTestId('priority-item').first()).toBeVisible()
   const before = await page.getByTestId('priority-item').count()
   const name = (await rowNames(page)).find((n, i, all) => all.indexOf(n) === i && n.includes('Karthik')) ?? 'Karthik'
-  await page.getByTestId('today-ai-input').fill(`Reschedule ${name.split(' ')[0]}'s follow-up to tomorrow 5 PM`)
-  await page.getByTestId('today-ai-input').press('Enter')
-  await expect(page.getByTestId('proposal-confirm').first()).toBeVisible()
-  await expect(page.getByTestId('today-ai').getByTestId('demo-ai-badge').first()).toBeVisible()
+  // free-text commands live in the global assistant (Ctrl+K), not on the Today page
+  await expect(page.getByTestId('today-ai')).toHaveCount(0)
+  await page.keyboard.press('Control+k')
+  const panel = page.getByTestId('ai-panel')
+  await expect(panel).toBeVisible()
+  await panel.getByTestId('ai-input').fill(`Reschedule ${name.split(' ')[0]}'s follow-up to tomorrow 5 PM`)
+  await panel.getByTestId('ai-input').press('Enter')
+  await expect(panel.getByTestId('proposal-confirm').first()).toBeVisible()
   // nothing changed yet
   await expect(page.getByTestId('priority-item')).toHaveCount(before)
-  await page.getByTestId('proposal-confirm').first().click()
+  await panel.getByTestId('proposal-confirm').first().click()
   await expect(page.getByTestId('priority-item')).toHaveCount(before - 1)
   expect(consoleProblems).toEqual([])
 })
