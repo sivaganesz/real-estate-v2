@@ -40,7 +40,6 @@ import { activeLeadCount } from '@/services/queries/lookups'
 import { managerToday, openLeadIdsOf, type ManagerToday } from '@/services/queries/today'
 import { greetingKey, managerBrief } from '../lib/brief'
 import { splitMins } from '../lib/slots'
-import { AIQuickCommand } from './ai-quick-command'
 import { AppointmentsTimeline } from './appointments-timeline'
 import { teamFollowUpsToday } from '../lib/manager-summary'
 import { FunnelCard, SellingPaceCard, TeamTargetCard } from './manager-summary-cards'
@@ -64,18 +63,11 @@ export function ManagerView() {
     stalled: data.stalled.length, onLeave: data.attention.onLeave.length, escalations: data.attention.escalations.length,
   })
   const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  const leave = data.attention.onLeave[0]
   const leads = useMemo(() => visible.leads(db, user), [db, user])
   const follow = useMemo(() => teamFollowUpsToday(db.tasks, data.team.map((r) => r.user.id), now), [db.tasks, data.team, now])
   // who to check in with: the executives with the most overdue work (then SLA breaches), people on leave excluded
   const checkIns = data.team.filter((r) => r.user.status === 'active' && r.user.availability !== 'onLeave' && (r.overdue > 0 || r.slaBreaches > 0))
     .sort((a, b) => b.overdue - a.overdue || b.slaBreaches - a.slaBreaches).slice(0, 2)
-  const suggestions = [
-    { label: t('assistant.chips.assign'), command: 'Auto-assign the new leads' },
-    { label: t('assistant.chips.overloaded'), command: 'Who is overloaded today?' },
-    ...(leave ? [{ label: t('assistant.chips.reassign', { name: firstName(leave.user.name) }), command: `Reassign ${firstName(leave.user.name)}'s leads, he's on leave` }] : []),
-    { label: t('assistant.chips.teamWeek'), command: 'Summarise team performance this week' },
-  ]
   // the team's day on the timeline: done and open follow-ups, overdue work, visits and calls
   const teamIds = useMemo(() => new Set(data.team.map((r) => r.user.id)), [data.team])
   const today = localDay(now)
@@ -152,10 +144,6 @@ export function ManagerView() {
             </TodaySidePanel>
         }
       />
-
-      <section aria-label={t('v2.command.mgrTitle')} className="rounded-2xl border bg-card p-3 shadow-card md:p-4">
-        <AIQuickCommand bare suggestions={suggestions} placeholder={t('v2.command.mgrPlaceholder')} />
-      </section>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
         <div ref={colLeft.ref} style={colLeft.style} className={cn('flex min-w-0 flex-col gap-6 lg:col-span-7', STICKY_COLUMN.lg)}>

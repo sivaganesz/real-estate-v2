@@ -37,7 +37,6 @@ import type { ExecRow } from '@/services/queries/stats'
 import { adminToday, openLeadIdsOf, type AdminToday, type Insight, type InsightLink } from '@/services/queries/today'
 import { adminBrief, greetingKey } from '../lib/brief'
 import { splitMins } from '../lib/slots'
-import { AIQuickCommand } from './ai-quick-command'
 import { InventoryCard, MiniKpi, PipelineValueCard, SystemChangesCard } from './admin-summary-cards'
 import { HeroButton, TodayHeroCard } from './today-layout'
 import { useToday } from './use-today'
@@ -82,12 +81,6 @@ export function AdminView() {
     return { active: active.length, total: db.users.length, admin: by('admin'), manager: by('manager'), exec: by('executive') }
   }, [db.users])
   const dlt = (v: number | null | undefined, unit: string, caption: string) => (v == null ? undefined : { text: `${v > 0 ? '+' : ''}${v}${unit} ${caption}`, up: v === 0 ? null : v > 0 })
-  const suggestions = [
-    { label: t('assistant.chips.business'), command: 'Business summary for today' },
-    { label: t('assistant.chips.lostBudget'), command: 'How many leads did we lose to budget mismatch this month?' },
-    { label: t('assistant.chips.unsold'), command: 'Which project has most unsold inventory?' },
-    { label: t('assistant.chips.duplicates'), command: 'Find duplicate leads' },
-  ]
   const redistribute = (ids: ID[]) => {
     try {
       const { result, undoToken } = assignLeads(ids, 'auto')
@@ -129,10 +122,6 @@ export function AdminView() {
           ]} />
         </div>
       </div>
-
-      <section aria-label={t('v2.command.adminTitle')} className="rounded-2xl border bg-card p-3 shadow-card md:p-4">
-        <AIQuickCommand bare suggestions={suggestions} placeholder={t('v2.command.adminPlaceholder')} />
-      </section>
 
       <section aria-label={t('admin.kpis')} className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 xl:grid-cols-5" data-testid="admin-kpis">
         <MiniKpi label={t('admin.kpi.newLeads')} value={data.kpis.newLeadsToday} delta={dlt(data.deltas.newLeads, '', t('v2.admin.vsYesterday'))} to={paths.leads()} />
