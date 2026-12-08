@@ -47,8 +47,8 @@ export default function LeadPage() {
   const user = useCurrentUser()
   const { can } = usePermission()
   const lead = db.leads.find((l) => l.id === id)
-  // lg up to xl (two columns): Qualification sits in the main column under Stage; elsewhere in the related cards
-  const qualUnderStage = useMediaQuery('(min-width: 1024px) and (max-width: 1279.98px)')
+  // lg up to 2xl (two columns): Qualification sits in the main column under Stage; at 2xl+ three columns
+  const qualUnderStage = useMediaQuery('(min-width: 1024px) and (max-width: 1535.98px)')
   useAISelection(lead ? { kind: 'lead', id: lead.id } : undefined)
   // the three zones end at different heights: the shorter ones stay in view while the longest scrolls (xl up)
   const colSummary = useStickyColumn<HTMLElement>()
@@ -112,17 +112,17 @@ export default function LeadPage() {
             </>
           }
         />
-        {/* three zones from xl (normal laptop widths): summary rail · main (stage, next best action, quick actions, tabs) ·
-            related (qualification, follow-up assistant with its message). From lg to xl two columns: the summary rail
+        {/* three zones from 2xl (wide desktops): summary rail · main (stage, next best action, quick actions, tabs) ·
+            related (qualification, follow-up assistant with its message). From lg to 2xl two columns: the summary rail
             with the follow-up assistant under it, and the main column with Qualification under Stage. Below lg one column, the two related cards side by side
             from md. */}
-        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[300px_minmax(0,1fr)] lg:grid-rows-[auto_1fr] xl:grid-cols-[280px_minmax(0,1fr)_320px] xl:grid-rows-[auto] min-[1720px]:grid-cols-[320px_minmax(0,1fr)_360px]">
-          <aside ref={colSummary.ref} style={colSummary.style} className={cn('flex min-w-0 flex-col gap-4 lg:col-start-1 lg:row-start-1', STICKY_COLUMN.xl)} aria-label={t('leads:detail.summary')}>
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[300px_minmax(0,1fr)] lg:grid-rows-[auto_1fr] 2xl:grid-cols-[300px_minmax(0,1fr)_340px] 2xl:grid-rows-[auto] min-[1720px]:grid-cols-[320px_minmax(0,1fr)_360px]">
+          <aside ref={colSummary.ref} style={colSummary.style} className={cn('flex min-w-0 flex-col gap-4 lg:col-start-1 lg:row-start-1', STICKY_COLUMN['2xl'])} aria-label={t('leads:detail.summary')}>
             <LeadHeroCard lead={lead} score={facts.score} temperature={facts.temperature} priority={facts.priority} ownerName={facts.owner} />
             <RequirementCard lead={lead} />
             <ClassificationCard lead={lead} />
           </aside>
-          <div ref={colMain.ref} style={colMain.style} className={cn('flex min-w-0 flex-col gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 xl:row-span-1', STICKY_COLUMN.xl)}>
+          <div ref={colMain.ref} style={colMain.style} className={cn('flex min-w-0 flex-col gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 2xl:row-span-1', STICKY_COLUMN['2xl'])}>
             <StageSteps lead={lead} />
             {facts.client && <BookingCard client={facts.client} show="property" />}
             {qualUnderStage && <QualificationCard lead={lead} />}
@@ -130,7 +130,7 @@ export default function LeadPage() {
             <QuickActions lead={lead} onMatches={goMatches} />
             <LeadTabs lead={lead} tab={tab} onTab={setTab} />
           </div>
-          <aside ref={colRelated.ref} style={colRelated.style} className={cn('flex min-w-0 flex-col gap-4 md:max-lg:grid md:max-lg:grid-cols-[repeat(2,minmax(0,1fr))] md:max-lg:items-start lg:col-start-1 lg:row-start-2 xl:col-start-3 xl:row-start-1', STICKY_COLUMN.xl)} aria-label={t('leads:detail.related')}>
+          <aside ref={colRelated.ref} style={colRelated.style} className={cn('flex min-w-0 flex-col gap-4 md:max-lg:grid md:max-lg:grid-cols-[repeat(2,minmax(0,1fr))] md:max-lg:items-start lg:col-start-1 lg:row-start-2 2xl:col-start-3 2xl:row-start-1', STICKY_COLUMN['2xl'])} aria-label={t('leads:detail.related')}>
             {!qualUnderStage && <QualificationCard lead={lead} />}
             <ModuleAssistant module="followUp" leadId={lead.id}><MessageComposer lead={lead} embedded /></ModuleAssistant>
           </aside>

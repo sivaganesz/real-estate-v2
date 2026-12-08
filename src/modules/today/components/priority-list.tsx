@@ -23,7 +23,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import type { DB, Lead } from '@/domain/types'
 import { usePermission } from '@/hooks/use-permission'
 import { useReducedMotion } from '@/hooks/use-reduced-motion'
-import { fmtTime } from '@/lib/format'
+import { fmtDate, fmtTime } from '@/lib/format'
 import type { LeadScore } from '@/lib/scoring'
 import { TONE, temperatureTone, type Tone } from '@/lib/tones'
 import { cn } from '@/lib/utils'
@@ -228,6 +228,11 @@ function PriorityRow({ item, index, stagger, lead, score, now, db }: { item: Tod
               <span className={cn('text-meta font-medium tabular-nums', due.state === 'overdue' ? 'text-danger' : due.state === 'soon' ? 'text-warning' : 'text-muted-foreground')} data-testid="priority-due">{dueText}</span>
             )}
             {item.params.title && item.ref.kind === 'task' && <span className="min-w-0 truncate text-meta text-muted-foreground @max-2xl:basis-full">{String(item.params.title)}</span>}
+            {item.ref.kind === 'appointment' && appt && (
+              <span className="min-w-0 truncate text-meta text-muted-foreground @max-2xl:basis-full">
+                {[appt.propertyIds.map((pid) => db.properties.find((p) => p.id === pid)?.title).filter(Boolean).join(', ') || t(`catalogue:appointmentType.${appt.type}`), `${fmtDate(appt.start, i18n.language)}, ${fmtTime(appt.start, i18n.language)}`].join(' · ')}
+              </span>
+            )}
           </div>
         </div>
       </div>

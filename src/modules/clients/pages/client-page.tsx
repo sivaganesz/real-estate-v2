@@ -113,8 +113,8 @@ function ClientView({ client: c }: { client: Client }) {
       />
 
       <section aria-label={t('clients:journey.title')} className="rounded-lg border bg-card p-4 shadow-card md:p-5" data-testid="client-journey">
-        {/* five equal steps that always fit (labels wrap on phones) instead of a strip cut at the right edge */}
-        <ol className="grid grid-cols-5 gap-1">
+        {/* 2 columns on phones so status words never break mid-letter, 5 equal steps from sm up */}
+        <ol className="grid grid-cols-2 gap-2 sm:grid-cols-5 sm:gap-1">
           {CLIENT_FLOW.map((s, i) => {
             const step = flowStep(c.status)
             const done = c.status !== 'cancelled' && i < step
@@ -122,11 +122,11 @@ function ClientView({ client: c }: { client: Client }) {
             return (
               <li key={s} className="min-w-0">
                 <button type="button" disabled={!edit || cur} onClick={() => move(s)} aria-current={cur ? 'step' : undefined}
-                  className="group flex w-full flex-col items-start gap-1.5 rounded-md p-1 text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-default">
-                  <span className={cn('flex size-7 items-center justify-center rounded-full border-2 text-meta font-semibold tabular-nums', cur ? 'border-primary bg-primary text-primary-foreground' : done ? 'border-success bg-success-soft text-success' : 'border-border text-muted-foreground group-enabled:group-hover:border-primary/50')}>
+                  className="group flex w-full items-center gap-2 rounded-md p-1 text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-default sm:flex-col sm:items-start sm:gap-1.5">
+                  <span className={cn('flex size-7 shrink-0 items-center justify-center rounded-full border-2 text-meta font-semibold tabular-nums', cur ? 'border-primary bg-primary text-primary-foreground' : done ? 'border-success bg-success-soft text-success' : 'border-border text-muted-foreground group-enabled:group-hover:border-primary/50')}>
                     {done ? <Check className="size-3.5" aria-hidden="true" /> : i + 1}
                   </span>
-                  <span className={cn('text-meta [overflow-wrap:anywhere]', cur ? 'font-semibold' : 'text-muted-foreground')}>{t(`clients:status.${s}`)}</span>
+                  <span className={cn('text-meta leading-tight', cur ? 'font-semibold' : 'text-muted-foreground')}>{t(`clients:status.${s}`)}</span>
                 </button>
               </li>
             )

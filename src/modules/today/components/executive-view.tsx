@@ -69,17 +69,30 @@ export function ExecutiveView() {
   // today's timeline and the Your day road: what was done, then the open priorities, plus today's appointments
   const leadName = (id?: string) => (id ? db.leads.find((l) => l.id === id)?.name : undefined)
   const kindOf = (it: TodayItem): DayKind => it.overdue ? 'overdue' : it.kind === 'visitSoon' || it.kind === 'visitOutcome' ? 'visit' : it.kind === 'uncalledNew' || it.kind === 'postVisitCall' ? 'call' : 'followUp'
-  const doneEvents: DayEvent[] = doneItems.map((d) => ({
-    id: d.kind === 'task' ? `done-${d.task.id}` : `done-${d.appointment.id}`, kind: 'done' as const, at: d.at,
-    label: leadName(d.kind === 'task' ? d.task.leadId : d.appointment.leadId) ?? (d.kind === 'task' ? d.task.title : t(`catalogue:appointmentType.${d.appointment.type}`)),
-  })).reverse()
-  const openEvents: DayEvent[] = data.items.map((it) => ({
-    id: itemKey(it), kind: kindOf(it), at: it.dueAt ?? now.toISOString(), label: String(it.params.name || it.params.title || ''), onClick: () => focusRow(`today-item-${itemKey(it)}`),
-  }))
+  const doneEvents: DayEvent[] = doneItems.map((d) => {
+    const ln = leadName(d.kind === 'task' ? d.task.leadId : d.appointment.leadId)
+    return {
+      id: d.kind === 'task' ? `done-${d.task.id}` : `done-${d.appointment.id}`, kind: 'done' as const, at: d.at,
+      label: ln ?? (d.kind === 'task' ? d.task.title : t(`catalogue:appointmentType.${d.appointment.type}`)),
+      shortLabel: ln ? firstName(ln) : undefined,
+    }
+  }).reverse()
+  const openEvents: DayEvent[] = data.items
+    .filter((it) => !!it.dueAt)
+    .map((it) => {
+      const ln = leadName(it.leadId)
+      return {
+        id: itemKey(it), kind: kindOf(it), at: it.dueAt!, label: String(it.params.name || it.params.title || ''),
+        shortLabel: ln ? firstName(ln) : undefined, onClick: () => focusRow(`today-item-${itemKey(it)}`),
+      }
+    })
   const itemRefs = new Set(data.items.map((it) => it.ref.id))
   const apptEvents: DayEvent[] = data.appointments
     .filter((a) => !itemRefs.has(a.id) && a.status !== 'completed' && a.status !== 'noShow' && a.status !== 'cancelled')
-    .map((a) => ({ id: `appt-${a.id}`, kind: a.type === 'phoneCall' || a.type === 'videoCall' ? 'call' : 'visit', at: a.start, label: leadName(a.leadId) ?? t(`catalogue:appointmentType.${a.type}`), onClick: () => scrollTo('today-appts') }))
+    .map((a) => {
+      const ln = leadName(a.leadId)
+      return { id: `appt-${a.id}`, kind: a.type === 'phoneCall' || a.type === 'videoCall' ? 'call' : 'visit', at: a.start, label: ln ?? t(`catalogue:appointmentType.${a.type}`), shortLabel: ln ? firstName(ln) : undefined, onClick: () => scrollTo('today-appts') }
+    })
   const timelineEvents = [...doneEvents, ...openEvents, ...apptEvents]
   const firstOverdue = data.items.find((it) => it.overdue)
   const rank = data.rank

@@ -37,14 +37,14 @@ export function Segmented<V extends string>({ value, onChange, segments, label, 
   }
   return (
     // overflow-y-hidden: a strip that scrolls sideways must not also grow a vertical scrollbar (Windows shows one for a 1 px overhang)
-    <nav aria-label={label} className={cn('flex gap-1 overflow-x-auto overflow-y-hidden border-b', className)}>
+    <nav aria-label={label} className={cn('flex gap-1 overflow-x-auto overflow-y-hidden border-b pr-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden', className)}>
       {segments.map((s) => {
         const on = value === s.value
         return (
           <button
             key={s.value} type="button" aria-current={on ? 'page' : undefined} aria-label={s.ariaLabel} onClick={() => onChange(s.value)}
             className={cn(
-              'relative flex items-center gap-1.5 px-2.5 pt-1 pb-2.5 text-ui whitespace-nowrap transition-colors duration-(--dur-fast) [&_svg]:size-4',
+              'relative flex shrink-0 items-center gap-1.5 px-2 pt-1 pb-2.5 text-ui whitespace-nowrap transition-colors duration-(--dur-fast) sm:px-2.5 [&_svg]:size-4',
               on ? 'font-semibold text-foreground' : 'text-muted-foreground hover:text-foreground',
             )}
           >

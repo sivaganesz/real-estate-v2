@@ -16,6 +16,7 @@ const GAP = 16
 export const STICKY_COLUMN = {
   lg: 'lg:sticky lg:top-(--sticky-top) lg:self-start',
   xl: 'xl:sticky xl:top-(--sticky-top) xl:self-start',
+  '2xl': '2xl:sticky 2xl:top-(--sticky-top) 2xl:self-start',
 } as const
 
 export function useStickyColumn<T extends HTMLElement = HTMLDivElement>() {

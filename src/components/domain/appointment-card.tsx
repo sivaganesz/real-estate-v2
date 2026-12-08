@@ -50,10 +50,10 @@ export function AppointmentCard({ appointment: a, showDate, actions, className }
         className,
       )}
     >
-      <div className="w-16 shrink-0 text-meta tabular-nums">
-        {showDate && <p className="text-muted-foreground">{fmtDate(a.start, i18n.language)}</p>}
-        <p className="font-semibold">{fmtTime(a.start, i18n.language)}</p>
-        <p className="text-muted-foreground">{fmtTime(end, i18n.language)}</p>
+      <div className="min-w-[5.25rem] shrink-0 text-meta tabular-nums">
+        {showDate && <p className="whitespace-nowrap text-muted-foreground">{fmtDate(a.start, i18n.language)}</p>}
+        <p className="font-semibold whitespace-nowrap">{fmtTime(a.start, i18n.language)}</p>
+        <p className="whitespace-nowrap text-muted-foreground">{fmtTime(end, i18n.language)}</p>
       </div>
       <div className="min-w-0 flex-1 basis-40">
         <p className="flex items-center gap-1.5 text-meta font-medium">

@@ -116,8 +116,8 @@ export function SegmentBar({ done, total, max = 12, className, label }: { done: 
 export function SummaryCard({ eyebrow, link, action, children, className, testId }: { eyebrow: ReactNode; link?: { to: string; label: string }; action?: ReactNode; children: ReactNode; className?: string; testId?: string }) {
   return (
     <section data-testid={testId} className={cn('flex min-w-0 flex-col gap-4 rounded-2xl border bg-card p-5 shadow-card', className)}>
-      <header className="flex items-center justify-between gap-2">
-        <h2 className="min-w-0 truncate text-meta font-semibold tracking-[0.04em] text-muted-foreground uppercase [:lang(ta)_&]:normal-case [:lang(ta)_&]:tracking-normal">{eyebrow}</h2>
+      <header className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="min-w-0 text-meta font-semibold tracking-[0.04em] text-muted-foreground uppercase [:lang(ta)_&]:normal-case [:lang(ta)_&]:tracking-normal">{eyebrow}</h2>
         {link && <Link to={link.to} className="inline-flex shrink-0 items-center gap-1 text-meta font-medium text-primary hover:underline">{link.label}<ArrowRight className="size-3.5" aria-hidden="true" /></Link>}
         {action}
       </header>

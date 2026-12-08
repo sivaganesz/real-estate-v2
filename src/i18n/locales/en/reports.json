@@ -79,7 +79,7 @@
   },
   "funnel": {
     "title": "Conversion funnel",
-    "subtitle": "Leads of the period that reached each stage · enquiry to booking {{pct}}%"
+    "subtitle": "Leads created in this period that reached each stage · enquiry to booking {{pct}}%"
   },
   "sources": {
     "title": "Leads by source",

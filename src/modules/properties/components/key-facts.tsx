@@ -52,13 +52,13 @@ export function KeyFacts({ p }: { p: Property }) {
 
   return (
     <div className="flex flex-col gap-5">
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4" data-testid="key-facts">
+      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3" data-testid="key-facts">
         {facts.map((f) => (
           <li key={f.label} className="flex items-center gap-3 rounded-lg border bg-card p-3">
             <IconTile icon={f.icon} tone={f.tone ?? 'primary'} size="lg" />
             <span className="min-w-0">
-              <span className="block truncate text-meta text-muted-foreground">{f.label}</span>
-              <span className="block truncate text-sm font-semibold tabular-nums">{f.value}</span>
+              <span className="block text-meta leading-snug text-muted-foreground">{f.label}</span>
+              <span className="block text-sm leading-snug font-semibold tabular-nums">{f.value}</span>
             </span>
           </li>
         ))}

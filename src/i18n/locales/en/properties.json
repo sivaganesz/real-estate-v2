@@ -36,7 +36,7 @@
   "search": {
     "askAi": "Ask the AI assistant",
     "label": "Search properties in plain words",
-    "placeholder": "Try: 3BHK Whitefield under 1.2 Cr ready to move east facing",
+    "placeholder": "Try: 3BHK Whitefield under 1.2 Cr",
     "reading": "How I read it",
     "drop": "Remove {{what}}",
     "relax": "Drop {{list}} to see {{count}}"

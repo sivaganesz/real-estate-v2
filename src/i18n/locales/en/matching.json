@@ -95,7 +95,7 @@
   },
   "assistant": {
     "title": "Matching assistant",
-    "placeholder": "e.g. properties within Priya's budget in Whitefield",
+    "placeholder": "e.g. under Priya's budget in Whitefield",
     "ask": "Ask",
     "reading": "How I read it",
     "unknown": "I could not find a buyer, a property or a filter in that. Try a name, a project or words like \"3 BHK under 1 Cr\".",

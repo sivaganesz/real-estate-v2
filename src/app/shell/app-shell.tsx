@@ -18,9 +18,9 @@ import { useSessionStore } from '@/store/session-store'
 import { RouteErrorBoundary } from '../error-boundary'
 import { findRoute, titleKeyOf } from '../routes'
 import { AiLauncher } from './ai-launcher'
-import { BottomTabs, MobileMenuButton, MobileNavSheet, MobileProfileButton } from './mobile-nav'
+import { BottomTabs, MobileNavSheet, MobileProfileButton } from './mobile-nav'
 import { NotificationBell } from './notification-bell'
-import { Sidebar } from './sidebar'
+import { LogoMark, Sidebar } from './sidebar'
 import { AskAiBar, Crumbs, LanguageToggle, ThemeToggle } from './topbar-controls'
 
 function PageFallback() {
@@ -79,7 +79,7 @@ export function AppShell() {
             scrolled ? 'border-border' : 'border-transparent',
           )}
         >
-          <MobileMenuButton onClick={() => setMenuOpen(true)} />
+          <LogoMark className="ml-1 md:hidden" />
           <div className="min-w-0 flex-1 md:flex-none md:basis-1/4">
             <Crumbs />
           </div>

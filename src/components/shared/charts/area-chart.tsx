@@ -4,7 +4,6 @@
  */
 import { useId } from 'react'
 import { Area, AreaChart as RAreaChart, CartesianGrid, Tooltip, XAxis, YAxis } from 'recharts'
-import { useReducedMotion } from '@/hooks/use-reduced-motion'
 import { ChartContainer } from './chart-container'
 import { ChartTooltipContent } from './chart-parts'
 import { AXIS_PROPS, formatValue, GRID_PROPS, seriesColor, type ChartSeries, type ValueFormat } from './chart-style'
@@ -23,7 +22,6 @@ export function AreaTrendChart<T extends Record<string, unknown>>({ data, xKey, 
   stacked?: boolean
 }) {
   const id = useId().replace(/:/g, '')
-  const reduced = useReducedMotion()
   const s = useSeriesToggle()
   const colored = series.map((x, i) => ({ ...x, color: x.color ?? seriesColor(i) }))
   const empty = !data.length || data.every((row) => series.every((x) => !Number(row[x.key])))
@@ -56,7 +54,7 @@ export function AreaTrendChart<T extends Record<string, unknown>>({ data, xKey, 
           <Area
             key={x.key} type="monotone" dataKey={x.key} name={x.label} stroke={x.color} strokeWidth={2} fill={`url(#area-${id}-${x.key})`}
             hide={s.hidden.has(x.key)} strokeOpacity={s.opacity(x.key)} fillOpacity={s.opacity(x.key)} stackId={stacked ? 'a' : undefined}
-            isAnimationActive={!reduced} animationDuration={420} activeDot={{ r: 3.5, strokeWidth: 0 }}
+            isAnimationActive={false} activeDot={{ r: 3.5, strokeWidth: 0 }}
             cursor={onPointClick ? 'pointer' : undefined}
           />
         ))}
