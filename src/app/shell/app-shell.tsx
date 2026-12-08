@@ -6,7 +6,7 @@
 import { Search } from 'lucide-react'
 import { Suspense, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Outlet, Link, useLocation, useNavigate } from 'react-router'
+import { Outlet, useLocation, useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { subscribeDriveUI } from '@/ai/live/drive-ui'
 import { Button } from '@/components/ui/button'
@@ -22,9 +22,7 @@ import { findRoute, titleKeyOf } from '../routes'
 import { AiLauncher } from './ai-launcher'
 import { BottomTabs, MobileNavSheet, MobileProfileButton } from './mobile-nav'
 import { NotificationBell } from './notification-bell'
-import { ProfileSwitcher } from './profile-switcher'
 import { LogoMark, Sidebar } from './sidebar'
-import { TopNav } from './top-nav'
 import { AskAiBar, Crumbs, LanguageToggle, ThemeToggle } from './topbar-controls'
 
 function PageFallback() {
@@ -47,7 +45,6 @@ export function AppShell() {
   const counts = useMemo(() => navCounts(db, user, now), [db, user, now])
   const storedCollapsed = useSessionStore((s) => s.sidebarCollapsed)
   const isTablet = useMediaQuery('(min-width: 768px) and (max-width: 1023px)')
-  const showSidebar = user.role === 'admin'
   const collapsed = storedCollapsed || isTablet
   const [menuOpen, setMenuOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
@@ -82,24 +79,18 @@ export function AppShell() {
       <a href="#main" className="sr-only z-50 rounded-md bg-card px-3 py-2 shadow-lg focus:not-sr-only focus:fixed focus:top-2 focus:left-2">
         {t('shell:skipToContent')}
       </a>
-      {showSidebar && <Sidebar counts={counts} collapsed={collapsed} />}
+      <Sidebar counts={counts} collapsed={collapsed} />
       <MobileNavSheet open={menuOpen} onOpenChange={setMenuOpen} counts={counts} />
-      <div className={cn('flex min-h-dvh flex-col transition-[padding] duration-(--dur-slow) ease-in-out', showSidebar && (collapsed ? 'md:pl-16' : 'md:pl-[248px]'), aiOpen && 'min-[1920px]:pr-[440px]')}>
+      <div className={cn('flex min-h-dvh flex-col transition-[padding] duration-(--dur-slow) ease-in-out', collapsed ? 'md:pl-16' : 'md:pl-[248px]', aiOpen && 'min-[1920px]:pr-[440px]')}>
         <header
           data-testid="topbar"
           className={cn(
             'sticky top-0 z-20 bg-background/85 backdrop-blur border-b transition-colors duration-(--dur-fast)',
-            scrolled || !showSidebar ? 'border-border' : 'border-transparent',
+            scrolled ? 'border-border' : 'border-transparent',
           )}
         >
           <div className="flex h-[52px] items-center gap-2 px-2 md:h-14 md:gap-3 md:px-6 lg:px-8">
             <LogoMark className="ml-1 md:hidden" />
-            {!showSidebar && (
-              <Link to="/today" className="mr-1 hidden shrink-0 items-center gap-2 font-semibold text-foreground md:flex">
-                <LogoMark />
-                <span className="hidden text-sm lg:inline">{t('common:appName')}</span>
-              </Link>
-            )}
             <div className="min-w-0 flex-1 md:flex-none md:basis-1/4">
               <Crumbs />
             </div>
@@ -115,11 +106,9 @@ export function AppShell() {
                 <ThemeToggle />
                 <LanguageToggle />
               </div>
-              {!showSidebar && <ProfileSwitcher variant="topbar" />}
               <MobileProfileButton />
             </div>
           </div>
-          {!showSidebar && <TopNav counts={counts} />}
         </header>
         <main id="main" tabIndex={-1} className="mx-auto w-full max-w-[1600px] flex-1 px-4 pt-5 pb-28 outline-none md:pt-6 md:pr-20 md:pb-24 md:pl-6 lg:pl-8">
           <div key={user.id} className="animate-in fade-in duration-200">
