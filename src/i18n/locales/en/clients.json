@@ -142,6 +142,8 @@
     "title": "AI summary",
     "reminder": "Reminder to send",
     "pendingDocs": "Pending documents: {{docs}}",
+    "docReminderBody": "Hi {{name}}, gentle reminder to share the pending documents for your booking: {{docs}}.",
+    "milestoneReminderBody": "Hi {{name}}, your booking is currently at the {{stage}} stage. Please let us know if you need any assistance.",
     "send": "Open WhatsApp"
   },
   "appointments": {

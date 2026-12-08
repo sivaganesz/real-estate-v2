@@ -488,10 +488,20 @@ function onAppointmentCompleted(tx: Tx, e: EventOf<'appointment.completed'>) {
     advanceStage(tx, lead, 'siteVisitDone')
     for (const pid of a.propertyIds) upsertShortlist(lead, pid, 'visited', tx.now, actorId(tx), { onlyUpgrade: true })
     for (const pid of outcome?.likedPropertyIds ?? []) upsertShortlist(lead, pid, 'liked', tx.now, actorId(tx))
-    addTask(tx, {
-      title: `Post-visit call: ${lead.name}`, type: 'call', ownerId: lead.ownerId ?? a.ownerId, leadId: lead.id, appointmentId: a.id,
-      priority: 'high', origin: 'automation', autoReason: 'postVisitCall', dueAt: outcome?.nextFollowUpAt ?? addMinutesIso(tx.now, 24 * 60), createdBy: 'system',
-    })
+    if (outcome?.result !== 'notInterested' || outcome?.nextFollowUpAt) {
+      addTask(tx, {
+        title: outcome?.result === 'notInterested' ? `Follow up with ${lead.name}` : `Post-visit call: ${lead.name}`,
+        type: outcome?.result === 'notInterested' ? 'followUp' : 'call',
+        ownerId: lead.ownerId ?? a.ownerId,
+        leadId: lead.id,
+        appointmentId: a.id,
+        priority: outcome?.result === 'notInterested' ? 'medium' : 'high',
+        origin: 'automation',
+        autoReason: outcome?.result === 'notInterested' ? undefined : 'postVisitCall',
+        dueAt: outcome?.nextFollowUpAt ?? addMinutesIso(tx.now, 24 * 60),
+        createdBy: 'system',
+      })
+    }
   } else if (outcome?.nextFollowUpAt) {
     addTask(tx, {
       title: `Follow up with ${lead.name}`, type: 'followUp', ownerId: lead.ownerId ?? a.ownerId, leadId: lead.id, appointmentId: a.id,

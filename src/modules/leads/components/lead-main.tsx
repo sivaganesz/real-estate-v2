@@ -6,6 +6,7 @@
 import {
   ArrowRightLeft, CalendarPlus, Check, Hand, ListPlus, MessageCircle, Phone, RotateCcw, Sparkles, Target, UserPlus, XCircle,
 } from 'lucide-react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
@@ -13,6 +14,7 @@ import { useAI } from '@/ai'
 import type { NextActionSuggestion } from '@/ai/types'
 import { paths } from '@/app/paths'
 import { DemoAIBadge } from '@/components/ai/demo-ai-badge'
+import { AmountInput } from '@/components/shared/amount-input'
 import { toastError } from '@/components/shared/undo-toast'
 import { Button } from '@/components/ui/button'
 import type { ID, Lead, PipelineStageKey } from '@/domain/types'
@@ -24,6 +26,7 @@ import type { NextAction } from '@/lib/next-action'
 import { stageTone } from '@/lib/tones'
 import { cn } from '@/lib/utils'
 import { telLink, waLink } from '@/lib/whatsapp'
+import { updateLead } from '@/services/leads'
 import { completeTask } from '@/services/tasks'
 import { logContact } from '@/services/activities'
 import { useAIResult } from './use-ai-result'
@@ -83,7 +86,36 @@ export function StageSteps({ lead }: { lead: Lead }) {
           )
         })}
       </ol>
+      {lead.stage === 'negotiation' && <NegotiationBar lead={lead} canEdit={can('lead.edit', lead)} />}
     </section>
+  )
+}
+
+function NegotiationBar({ lead, canEdit }: { lead: Lead; canEdit: boolean }) {
+  const { t } = useTranslation(['leads', 'common'])
+  const [offered, setOffered] = useState<number | undefined>(lead.deal?.offered)
+  const [counter, setCounter] = useState<number | undefined>(lead.deal?.counter)
+  const dirty = offered !== lead.deal?.offered || counter !== lead.deal?.counter
+  const save = () => {
+    try {
+      updateLead(lead.id, { deal: { ...lead.deal, offered, counter } })
+      toast.success(t('leads:detail.negotiationSaved'))
+    } catch (e) { toastError(e) }
+  }
+  return (
+    <div className="mt-1 flex flex-wrap items-end gap-3 rounded-md border bg-muted/40 p-3" data-testid="negotiation-bar">
+      <div className="min-w-36 flex-1">
+        <label htmlFor="neg-offered" className="mb-1 block text-meta font-medium text-muted-foreground">{t('leads:detail.offeredPrice')}</label>
+        <AmountInput id="neg-offered" value={offered} onChange={setOffered} />
+      </div>
+      <div className="min-w-36 flex-1">
+        <label htmlFor="neg-counter" className="mb-1 block text-meta font-medium text-muted-foreground">{t('leads:detail.counterPrice')}</label>
+        <AmountInput id="neg-counter" value={counter} onChange={setCounter} />
+      </div>
+      {canEdit && dirty && (
+        <Button size="sm" onClick={save} data-testid="negotiation-save">{t('common:actions.save')}</Button>
+      )}
+    </div>
   )
 }
 

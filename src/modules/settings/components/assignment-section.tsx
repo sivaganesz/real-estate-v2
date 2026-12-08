@@ -10,8 +10,6 @@ import { useMemo, useState } from 'react'
 import { Lock, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { getAI } from '@/ai'
-import { DemoAIBadge } from '@/components/ai/demo-ai-badge'
 import { EffortSaved } from '@/components/ai/effort-saved'
 import { ConfirmDialog } from '@/components/shared/confirm-dialog'
 import { EmptyState } from '@/components/shared/empty-state'
@@ -225,7 +223,6 @@ function Simulator({ managerId }: { managerId?: string }) {
             {pick.userId && <UserAvatar name={nameOf(pick.userId)} size="sm" />}
             <span className="text-sm font-semibold">{pick.userId ? t('settings:simulator.goesTo', { name: nameOf(pick.userId) }) : t('settings:simulator.queue')}</span>
             <span className="text-meta text-muted-foreground">· {t(`catalogue:assignmentReason.${pick.reason.key}`)}</span>
-            <DemoAIBadge mode={getAI().mode} className="ml-auto" />
           </div>
           {pick.candidates.length > 0 && (
             <ul className="flex flex-wrap gap-2" aria-label={t('settings:simulator.pool')}>

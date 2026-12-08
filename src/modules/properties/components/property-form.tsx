@@ -51,7 +51,7 @@ import { scoreTone } from '@/lib/tones'
 import { cn } from '@/lib/utils'
 import { ValidationError, validateProperty, type FieldError } from '@/lib/validation'
 import { mapsLink } from '@/lib/whatsapp'
-import { createProperty, replaceProperty } from '@/services/properties'
+import { bookingHolder, createProperty, replaceProperty } from '@/services/properties'
 import { mediaBytes } from '../lib/image'
 import { cleanForSave, familyShows, formAreaSqft, formPricePerSqft, mergeExtraction, pickExtracted, setPath, suggestTitle, type FormSection } from '../lib/form'
 import { PhotoManager } from './photo-manager'
@@ -101,13 +101,20 @@ export function PropertyForm({ initial, propertyId, initialMeta }: { initial: Pr
   const user = useCurrentUser()
   const now = useNow()
   const otherBytes = useDb((db) => db.properties.filter((p) => p.id !== propertyId).reduce((n, p) => n + mediaBytes(p.media), 0))
+  const heldBy = useDb((db) => (propertyId ? bookingHolder(db, propertyId) : undefined))
   const ai = useAIFields(initialMeta ? Object.fromEntries(Object.entries(initialMeta).filter(([, m]) => m.origin === 'ai')) : {})
   const [form, setForm] = useState<PropertyInput>(initial)
   const [errors, setErrors] = useState<FieldError[]>([])
   const [answered, setAnswered] = useState<Set<string>>(new Set())
   const [saving, setSaving] = useState(false)
   const [newApproval, setNewApproval] = useState<string>('')
+  const [step, setStep] = useState<0 | 1 | 2>(0)
   const editing = !!propertyId
+  const stepOf = (field: string): 0 | 1 | 2 => {
+    if (field === 'type' || field === 'title' || field === 'purpose' || field === 'configuration' || field.startsWith('location')) return 0
+    if (field === 'price' || field.startsWith('area') || field === 'facing' || field === 'furnishing') return 1
+    return 2
+  }
   const def = PROPERTY_TYPES[form.type]
   const shows = (s: FormSection) => familyShows(form.type, s)
   const dirty = JSON.stringify(form) !== JSON.stringify(initial)
@@ -142,9 +149,12 @@ export function PropertyForm({ initial, propertyId, initialMeta }: { initial: Pr
     setAnswered((s) => new Set(s).add(field))
   }
   const focusField = (field: string) => {
-    const el = document.getElementById(`pf-${field === 'area' ? `area.${def.areaFields[0]}` : field}`)
-    el?.focus()
-    el?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    if (!editing) setStep(stepOf(field))
+    window.requestAnimationFrame(() => {
+      const el = document.getElementById(`pf-${field === 'area' ? `area.${def.areaFields[0]}` : field}`)
+      el?.focus()
+      el?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    })
   }
 
   const changeType = (type: PropertyType) => {
@@ -232,6 +242,29 @@ export function PropertyForm({ initial, propertyId, initialMeta }: { initial: Pr
           <ModuleAssistant module="propertyCreate" onFill={fill} onAnswer={answer} answered={answered} onFocusField={focusField} />
         </div>
 
+        {!editing && (
+          <nav aria-label={t('properties:form.stepsLabel', 'Property steps')} className="rounded-lg border bg-card p-3 shadow-card">
+            <ol className="grid grid-cols-3 gap-2">
+              {([
+                t('properties:form.section.basics'),
+                t('properties:form.section.priceArea'),
+                t('properties:form.section.legal'),
+              ] as const).map((label, i) => (
+                <li key={label}>
+                  <button
+                    type="button" onClick={() => setStep(i as 0 | 1 | 2)} aria-current={step === i ? 'step' : undefined}
+                    className="flex w-full flex-col gap-1.5 rounded-md p-1 text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                  >
+                    <span className={cn('h-1.5 rounded-full transition-colors', i <= step ? 'bg-primary' : 'bg-muted')} />
+                    <span className={cn('truncate text-meta', step === i ? 'font-semibold text-foreground' : 'text-muted-foreground')}>{i + 1}. {label}</span>
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </nav>
+        )}
+
+        <div className={cn('flex flex-col gap-5', !editing && step !== 0 && 'hidden')}>
         <SectionCard title={t('properties:form.section.basics')} icon={Building2}>
           <div className="flex flex-col gap-4">
             <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('properties:form.family')}>
@@ -324,7 +357,9 @@ export function PropertyForm({ initial, propertyId, initialMeta }: { initial: Pr
             </a>
           )}
         </SectionCard>
+        </div>
 
+        <div className={cn('flex flex-col gap-5', !editing && step !== 1 && 'hidden')}>
         <SectionCard title={t('properties:form.section.priceArea')} icon={IndianRupee}>
           <div className="flex flex-col gap-4">
             <div className="grid gap-4 sm:grid-cols-2">
@@ -442,7 +477,9 @@ export function PropertyForm({ initial, propertyId, initialMeta }: { initial: Pr
             </div>
           </AIField>
         </SectionCard>
+        </div>
 
+        <div className={cn('flex flex-col gap-5', !editing && step !== 2 && 'hidden')}>
         <SectionCard title={t('properties:form.section.legal')} icon={FileCheck2}>
           <div className="flex flex-col gap-4">
             {shows('possession') && (
@@ -564,10 +601,10 @@ export function PropertyForm({ initial, propertyId, initialMeta }: { initial: Pr
 
         <SectionCard title={t('properties:form.section.listing')} icon={LayoutGrid}>
           <div className="grid gap-4 sm:grid-cols-2">
-            <FormField id="pf-status" label={t('properties:form.status')}>
-              {({ id }) => (
-                <Select value={form.status} onValueChange={(v) => setForm((f) => ({ ...f, status: v as PropertyInput['status'] }))}>
-                  <SelectTrigger id={id} className="w-full" data-testid="pf-status"><SelectValue /></SelectTrigger>
+            <FormField id="pf-status" label={t('properties:form.status')} hint={heldBy ? t('common:validation.bookingHeld') : undefined}>
+              {({ id, describedBy }) => (
+                <Select disabled={!!heldBy} value={form.status} onValueChange={(v) => setForm((f) => ({ ...f, status: v as PropertyInput['status'] }))}>
+                  <SelectTrigger id={id} className="w-full" data-testid="pf-status" aria-describedby={describedBy}><SelectValue /></SelectTrigger>
                   <SelectContent>{PROPERTY_STATUSES.map((s) => <SelectItem key={s} value={s}>{t(`catalogue:propertyStatus.${s}`)}</SelectItem>)}</SelectContent>
                 </Select>
               )}
@@ -587,6 +624,14 @@ export function PropertyForm({ initial, propertyId, initialMeta }: { initial: Pr
             )}
           </div>
         </SectionCard>
+        </div>
+
+        {!editing && (
+          <div className="flex items-center justify-between gap-2 max-xl:hidden">
+            {step > 0 ? <Button type="button" variant="secondary" onClick={() => setStep((s) => (s - 1) as 0 | 1 | 2)}>{t('common:actions.back')}</Button> : <span />}
+            {step < 2 && <Button type="button" onClick={() => setStep((s) => (s + 1) as 0 | 1 | 2)}>{t('common:actions.next')}</Button>}
+          </div>
+        )}
       </div>
 
       {/* right rail: AI, live summary, save */}

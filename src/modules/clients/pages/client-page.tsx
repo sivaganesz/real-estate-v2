@@ -343,14 +343,16 @@ function ClientAICard({ client: c }: { client: Client }) {
   const lead = useWholeDb().leads.find((l) => l.id === c.leadId)
   const [n, setN] = useState(0)
   const pending = c.documents.filter((d) => d.status === 'pending').map((d) => (DOC_KEY[d.name] ? t(`clients:doc.${DOC_KEY[d.name]}`) : d.name))
-  const ai2 = useAIResult<[AIText, AIText]>(lead ? `${lead.id}:${c.updatedAt}:${n}` : null, () => Promise.all([
+  const ai2 = useAIResult<AIText>(lead ? `${lead.id}:${c.updatedAt}:${n}` : null, () =>
     ai.summarize({ kind: 'lead', id: c.leadId }, context()),
-    ai.generateMessage({ leadId: c.leadId, purpose: 'reminder', channel: 'whatsapp', tone: 'english' }, context()),
-  ]))
-  const [sum, msg] = ai2.data ?? [null, null]
+  )
+  const sum = ai2.data ?? null
   const busy = ai2.loading
   if (!lead) return null
-  const text = msg ? `${msg.text}${pending.length ? `\n\n${t('clients:ai.pendingDocs', { docs: pending.join(', ') })}` : ''}` : ''
+  const first = c.name.trim().split(/\s+/)[0] || c.name
+  const text = pending.length
+    ? t('clients:ai.docReminderBody', { name: first, docs: pending.join(', ') })
+    : t('clients:ai.milestoneReminderBody', { name: first, stage: t(`catalogue:clientStatus.${c.status}`) })
   return (
     <SectionCard title={t('clients:ai.title')} icon={Sparkles} action={<span className="flex items-center gap-1"><DemoAIBadge mode={sum?.mode ?? ai.mode} /><Button variant="ghost" size="icon-sm" onClick={() => setN((x) => x + 1)} aria-label={t('leads:detail.refresh')}>{busy ? <Loader2 className="animate-spin" /> : <RefreshCw />}</Button></span>}>
       {busy && !sum ? <div className="flex flex-col gap-2"><div className="skeleton h-3 w-3/4" /><div className="skeleton h-3 w-1/2" /></div> : (

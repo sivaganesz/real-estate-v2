@@ -160,7 +160,10 @@ export function replaceProperty(id: ID, input: PropertyInput, opts: { via?: Orig
       p.updatedAt = tx.now
       tx.emit({ type: 'property.updated', id, fields })
     }
-    if (status !== p.status) setStatusOnDraft(tx, p, status)
+    if (status !== p.status) {
+      assertNotHeld(tx, p, status)
+      setStatusOnDraft(tx, p, status)
+    }
     return fields
   }, { via: opts.via })
 }

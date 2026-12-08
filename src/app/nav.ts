@@ -44,12 +44,23 @@ export const NOTIFICATIONS_ITEM: NavItem = { key: 'notifications', to: '/notific
 
 export const NAV_GROUPS: NavGroupKey[] = ['work', 'sales', 'inventory', 'insights', 'admin']
 
+const TOP_NAV_PRIMARY = new Set(['today', 'tasks', 'appointments', 'leads', 'pipeline', 'clients'])
+
 export const allowed = (user: User, permission: Action | 'any') => permission === 'any' || can(user, permission)
 
 export function navFor(user: User): { group: NavGroupKey; items: NavItem[] }[] {
   return NAV_GROUPS.map((group) => ({ group, items: NAV_ITEMS.filter((i) => i.group === group && allowed(user, i.permission)) })).filter(
     (g) => g.items.length > 0,
   )
+}
+
+/** Top-navbar items for Executive & Manager roles: core daily workflow links upfront, secondary pages in More. */
+export function topNavFor(user: User): { primary: NavItem[]; overflow: NavItem[] } {
+  const visible = NAV_ITEMS.filter((i) => allowed(user, i.permission))
+  return {
+    primary: visible.filter((i) => TOP_NAV_PRIMARY.has(i.key)),
+    overflow: visible.filter((i) => !TOP_NAV_PRIMARY.has(i.key)),
+  }
 }
 
 /** Phone tabs per role (DESIGN_SYSTEM §11.1): Today, Leads, Calendar, Pipeline (team leads) or Properties, then More. */

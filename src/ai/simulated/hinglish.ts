@@ -53,8 +53,8 @@ const WORDS: [RegExp, string][] = [
   [/\b(?:se\s+kam|se\s+neeche)\b/gi, 'or less'],
   [/\b(?:chahiye|chaiye|chahie|chahte\s+hai[n]?|chahta\s+hai|chahti\s+hai|dhundh\s+rahe\s+hai[n]?)\b/gi, 'wants'],
   [/\bke\s+liye\b/gi, 'for'],
-  // "Whitefield mein" / "Whitefield me" = "in Whitefield"; "remind me", "call me" stay English
-  [/(?<!\b(?:remind|call|tell|give|send|show|help|let|ping|message|text|mail|email)\s)\b(?:mein|me|main)\b(?=\s|$|[,.])/gi, 'in'],
+  // "Whitefield mein" / "Whitefield me" = "in Whitefield"; "remind me", "call me", "brief me" stay English
+  [/(?<!\b(?:remind|call|tell|give|send|show|help|let|ping|message|text|mail|email|brief)\s)\b(?:mein|me|main)\b(?=\s|$|[,.])/gi, 'in'],
   [/\b(?:wala|wali|wale)\b/gi, ''],
   [/\b(?:ka|ki|ke)\b(?=\s)/gi, "'s"],
   [/\b(?:mere|mera|meri)\b/gi, 'my'],

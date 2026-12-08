@@ -11,7 +11,6 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import type { Extraction } from '@/ai/types'
 import { AIField, AIFieldMarker } from '@/components/ai/ai-field'
-import { DemoAIBadge } from '@/components/ai/demo-ai-badge'
 import { ModuleAssistant } from '@/components/ai/module-assistant'
 import { useAIFields } from '@/components/ai/use-ai-fields'
 import { Callout } from '@/components/shared/callout'
@@ -109,9 +108,8 @@ export function SlotSuggestions({ ownerId, type, durationMin, day, excludeId, on
   return (
     <div className="flex flex-col gap-1.5 rounded-lg border border-ai-border bg-ai-soft/30 p-2.5" data-testid="slot-suggestions">
       <div className="flex items-center gap-2">
-        <Sparkles className="size-3.5 text-ai" aria-hidden="true" />
+        <Sparkles className="size-3.5 text-primary" aria-hidden="true" />
         <span className="flex-1 text-meta font-medium">{day ? t('slots.titleDay') : t('slots.title')}</span>
-        <DemoAIBadge mode="simulated" />
       </div>
       {slots.length ? (
         <div className="flex flex-wrap gap-1.5">

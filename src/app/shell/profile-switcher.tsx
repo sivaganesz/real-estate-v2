@@ -110,11 +110,12 @@ export function ProfilePicker({ onDone }: { onDone?: () => void }) {
   )
 }
 
-/** The sidebar card + popover. */
-export function ProfileSwitcher({ collapsed }: { collapsed?: boolean }) {
+/** The sidebar card or compact topbar pill + popover. */
+export function ProfileSwitcher({ collapsed, variant = 'sidebar' }: { collapsed?: boolean; variant?: 'sidebar' | 'topbar' }) {
   const { t } = useTranslation(['shell', 'common'])
   const user = useCurrentUser()
   const [open, setOpen] = useState(false)
+  const isTopbar = variant === 'topbar'
   const trigger = (
     <PopoverTrigger asChild>
       <button
@@ -122,26 +123,35 @@ export function ProfileSwitcher({ collapsed }: { collapsed?: boolean }) {
         data-testid="profile-switcher"
         aria-label={t('shell:profile.label')}
         className={cn(
-          'flex w-full items-center gap-2.5 rounded-lg border bg-card text-left shadow-xs transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-          collapsed ? 'justify-center p-1.5' : 'p-2',
+          isTopbar
+            ? 'hidden h-9 items-center gap-2 rounded-full border bg-card py-1 pr-2.5 pl-1 text-left shadow-xs transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none md:flex'
+            : 'flex w-full items-center gap-2.5 rounded-lg border bg-card text-left shadow-xs transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+          !isTopbar && (collapsed ? 'justify-center p-1.5' : 'p-2'),
         )}
       >
         <UserAvatar name={user.name} size="sm" role={user.role} />
-        {!collapsed && (
+        {isTopbar ? (
           <>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-medium text-foreground">{user.name}</span>
-              <span className="block truncate text-meta text-muted-foreground">{t(`common:roles.${user.role}`)}</span>
-            </span>
-            <ChevronsUpDown className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <span className="hidden max-w-[130px] truncate text-xs font-medium text-foreground lg:inline">{user.name}</span>
+            <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
           </>
+        ) : (
+          !collapsed && (
+            <>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-medium text-foreground">{user.name}</span>
+                <span className="block truncate text-meta text-muted-foreground">{t(`common:roles.${user.role}`)}</span>
+              </span>
+              <ChevronsUpDown className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            </>
+          )
         )}
       </button>
     </PopoverTrigger>
   )
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      {collapsed ? (
+      {collapsed && !isTopbar ? (
         <Tooltip>
           <TooltipTrigger asChild>{trigger}</TooltipTrigger>
           <TooltipContent side="right">{user.name} · {t(`common:roles.${user.role}`)}</TooltipContent>
@@ -149,7 +159,7 @@ export function ProfileSwitcher({ collapsed }: { collapsed?: boolean }) {
       ) : (
         trigger
       )}
-      <PopoverContent side="top" align="start" className="w-72 rounded-lg p-1.5 shadow-lg">
+      <PopoverContent side={isTopbar ? 'bottom' : 'top'} align={isTopbar ? 'end' : 'start'} className="w-72 rounded-lg p-1.5 shadow-lg">
         <ProfilePicker onDone={() => setOpen(false)} />
       </PopoverContent>
     </Popover>

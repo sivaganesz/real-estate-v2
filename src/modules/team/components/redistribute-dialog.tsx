@@ -7,8 +7,6 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { ArrowRight, Sparkles, UserCog, UserX } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { getAI } from '@/ai'
-import { DemoAIBadge } from '@/components/ai/demo-ai-badge'
 import { Callout } from '@/components/shared/callout'
 import { toastError, toastUndo } from '@/components/shared/undo-toast'
 import { UserAvatar } from '@/components/shared/user-avatar'
@@ -81,7 +79,7 @@ export function RedistributeDialog({ user, open, onOpenChange, roleChange }: {
         {leads.length > 0 && (
           <>
             <RadioGroup value={mode} onValueChange={(v) => setMode(v as Mode)} className="gap-2" aria-label={t('team:redistribute.how')}>
-              <Option value="auto" on={mode === 'auto'} title={<span className="inline-flex flex-wrap items-center gap-2">{t('team:redistribute.auto')}<DemoAIBadge mode={getAI().mode} /></span>} hint={t('team:redistribute.autoHint')} icon={<Sparkles className="size-4 text-ai" aria-hidden="true" />} />
+              <Option value="auto" on={mode === 'auto'} title={t('team:redistribute.auto')} hint={t('team:redistribute.autoHint')} icon={<Sparkles className="size-4 text-primary" aria-hidden="true" />} />
               <Option value="person" on={mode === 'person'} title={t('team:redistribute.person')} hint={t('team:redistribute.personHint')}>
                 {mode === 'person' && (
                   <Select value={to} onValueChange={setTo}>

@@ -41,8 +41,10 @@ export function missedAttempts(tasks: Pick<Task, 'leadId' | 'status' | 'callResu
     .sort((a, b) => (b.completedAt ?? '').localeCompare(a.completedAt ?? ''))
 }
 
+const DOC_OR_OFFER_RE = /\b(pan|aadhaar|kyc|doc(?:ument)?s?|agreement|sanction|token|cheque|offer|email|paperwork)\b/i
+
 export function suggestFollowUp(input: {
-  task: Pick<Task, 'id' | 'type' | 'dueAt' | 'autoReason' | 'appointmentId'>
+  task: Pick<Task, 'id' | 'type' | 'dueAt' | 'autoReason' | 'appointmentId'> & { title?: string; notes?: string }
   lead?: Pick<Lead, 'id' | 'stage' | 'contactPref' | 'lastContactAt' | 'engagement'>
   temperature?: Temperature
   tasks: Pick<Task, 'leadId' | 'status' | 'callResult' | 'completedAt'>[]
@@ -60,6 +62,18 @@ export function suggestFollowUp(input: {
     .filter((a) => a.leadId === lead.id && a.status === 'completed' && a.type === 'siteVisit' && a.start <= now.toISOString())
     .sort((a, b) => b.start.localeCompare(a.start))[0]
   const prefersWa = lead.contactPref === 'whatsapp'
+  const taskText = `${task.title ?? ''} ${task.notes ?? ''}`
+
+  // Honour specific document/offer/email tasks rather than hijacking them with an unrelated upcoming visit.
+  if (task.type === 'document' || DOC_OR_OFFER_RE.test(taskText)) {
+    const slot = intoWorkingHours(new Date(now.getTime() + 60 * 60_000).toISOString())
+    return {
+      at: slot,
+      channel: prefersWa || task.type === 'email' ? 'whatsapp' : 'call',
+      purpose: /\b(offer|token)\b/i.test(taskText) ? 'offer' : 'followUp',
+      reasonKey: 'taskContext',
+    }
+  }
 
   // A visit is coming up: confirm it a couple of hours ahead (ROLE_RESEARCH §1.1: confirms 1–2 hours ahead).
   if (nextVisit && minutesBetween(now, nextVisit.start) <= 26 * 60) {
