@@ -5,7 +5,7 @@
  * reacts to work done on Today.
  */
 import type { Page } from '@playwright/test'
-import { expect, test } from './fixtures.ts'
+import { clickNav, expect, test } from './fixtures.ts'
 
 type Db = {
   leads: { id: string; name: string; ownerId: string | null; stage: string; deletedAt?: string }[]
@@ -34,7 +34,7 @@ test('executive Today: one-click actions change data and the list re-ranks at on
   await switchTo(page, 'profile-u-arjun')
   await expect(page.getByTestId('today-executive')).toBeVisible()
   await expect(page.locator('main h1')).toContainText('Arjun')
-  await expect(page.getByTestId('today-brief')).toContainText('Your priorities and schedule are ready for today.')
+  await expect(page.getByTestId('today-brief')).toContainText(/site visit/)
   await expect(page.locator('#today-appts')).toBeVisible()
   await expect(page.getByTestId('today-targets')).toBeVisible()
   await expect(page.getByTestId('today-sections')).toBeVisible()
@@ -190,7 +190,7 @@ test('Reports: scope, periods, drill-down, CSV export, and numbers that react to
   test.setTimeout(90_000)
   await page.goto('/today')
   await switchTo(page, 'role-admin')
-  await page.getByTestId('sidebar').getByTestId('nav-reports').click()
+  await clickNav(page, 'reports')
   await expect(page.locator('main h1')).toHaveText('Reports')
   for (const id of ['report-kpis', 'chart-trend', 'chart-funnel', 'chart-sources', 'report-summary']) await expect(page.getByTestId(id)).toBeVisible()
   await expect(page.getByTestId('report-scope')).toBeVisible()
@@ -230,13 +230,13 @@ test('Reports: scope, periods, drill-down, CSV export, and numbers that react to
   const subtitle = () => page.getByTestId('chart-activity').innerText()
   const countOf = async () => Number((await subtitle()).match(/(\d+) logged/)?.[1] ?? -1)
   const before = await countOf()
-  await page.getByTestId('sidebar').getByTestId('nav-today').click()
+  await clickNav(page, 'today')
   await switchTo(page, 'profile-u-arjun')
   await page.getByTestId('priority-item').first().getByTestId('today-tools').hover()
   await page.getByTestId('priority-item').first().getByTestId('today-log').click()
   await page.getByTestId('log-save').click()
   await switchTo(page, 'role-admin')
-  await page.getByTestId('sidebar').getByTestId('nav-reports').click()
+  await clickNav(page, 'reports')
   await sections(page).getByRole('button', { name: /^activity$/i }).click()
   await expect.poll(countOf).toBe(before + 1)
   expect(consoleProblems).toEqual([])

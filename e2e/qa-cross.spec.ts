@@ -9,7 +9,7 @@
  */
 import type { Locator, Page } from '@playwright/test'
 import { fileURLToPath } from 'node:url'
-import { expect, test } from './fixtures.ts'
+import { clickNav, expect, test } from './fixtures.ts'
 
 type Lead = {
   id: string; name: string; phone: string; stage: string; ownerId: string | null; createdVia: string; importJobId?: string; source: string
@@ -686,7 +686,7 @@ test('admin import reaches the executives; data persists after reload and Reset 
   await switchTo(page, 'role-admin')
   const seed = await readDb(page)
 
-  await page.getByTestId('sidebar').getByTestId('nav-import').click()
+  await clickNav(page, 'import')
   await expect(page.getByTestId('import-hub')).toBeVisible()
   await page.getByTestId('try-leads99acresExport').click()
   await expect(page.getByTestId('to-check')).toBeVisible({ timeout: 20_000 })

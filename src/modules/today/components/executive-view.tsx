@@ -107,7 +107,19 @@ export function ExecutiveView() {
           <span className="font-semibold text-foreground">{t('v2.banner.toActOn', { count: data.items.length })}</span>
           <LiveDot label={t('v2.banner.live')} />
         </>}
-        brief={<>{t(brief.summary.key, brief.summary.params)}{brief.start ? <> {t(brief.start.key, brief.start.params)}</> : null}</>}
+        brief={
+          <>
+            {brief.summary.key === 'brief.exec.clear'
+              ? t(brief.summary.key)
+              : t(brief.summary.key, {
+                  visits: t('brief.exec.n.visits', { count: Number(brief.summary.params.visits ?? 0) }),
+                  followUps: t('brief.exec.n.followUps', { count: Number(brief.summary.params.followUps ?? 0) }),
+                  overdue: brief.summary.params.overdue ?? 0,
+                  newLeads: t('brief.exec.n.newLeads', { count: Number(brief.summary.params.newLeads ?? 0) }),
+                })}
+            {brief.start ? <> {t(brief.start.key, brief.start.params)}</> : null}
+          </>
+        }
         actions={<>
           <Button asChild variant="secondary" className="rounded-full"><Link to={`${paths.leads()}?add=1`} data-testid="today-new-lead"><UserPlus className="text-primary" />{t('v2.hero.newLead')}</Link></Button>
           <Button className="rounded-full" onClick={() => askAssistant("Show today's pending tasks")} data-testid="today-plan-day"><Sparkles />{t('v2.hero.planDay')}</Button>

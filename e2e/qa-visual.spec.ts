@@ -10,7 +10,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import type { Page } from '@playwright/test'
-import { expect, test } from './fixtures.ts'
+import { expect, navHrefs, navShell, test } from './fixtures.ts'
 
 const SHOTS = path.resolve(import.meta.dirname, '../notes/screens/qa/visual')
 fs.mkdirSync(SHOTS, { recursive: true })
@@ -144,7 +144,7 @@ async function shoot(page: Page, profile: string, mode: Mode, href: string) {
 /** Main routes for the current profile: the sidebar links, notifications, and one detail page per record type it owns or can see. */
 async function routesFor(page: Page): Promise<string[]> {
   await go(page, '/today')
-  const hrefs = await page.getByTestId('sidebar').locator('a[data-testid^="nav-"]').evaluateAll((els) => els.map((e) => e.getAttribute('href') ?? ''))
+  const hrefs = await navHrefs(page)
   const ids = await page.evaluate(() => {
     type Rec = { id: string; ownerId?: string | null; status?: string }
     const db = JSON.parse(localStorage.getItem('crm-e2e-db') ?? 'null')?.state?.db as Record<string, Rec[]> | undefined
@@ -200,7 +200,7 @@ for (const profile of PROFILES) {
       await page.emulateMedia({ reducedMotion: 'reduce' })
       await page.setViewportSize(VIEWPORT['1440-light'])
       await page.goto('/today')
-      await expect(page.getByTestId('sidebar')).toBeVisible()
+      await expect(navShell(page)).toBeVisible()
       await switchTo(page, profile.testId)
       const routes = await routesFor(page)
       if (mode === '1440-dark') await setTheme(page, 'dark')

@@ -4,7 +4,7 @@
  * dynamic breadcrumbs, and the docked assistant no longer squeezes a 1440 px page.
  */
 import type { Page } from '@playwright/test'
-import { expect, test } from './fixtures.ts'
+import { clickNav, expect, test } from './fixtures.ts'
 
 type Db = {
   leads: { id: string; name: string; ownerId: string | null; stage: string; source: string }[]
@@ -62,7 +62,7 @@ test('module assistants are mounted where they belong', async ({ page, consolePr
   test.setTimeout(90_000)
   await page.goto('/today')
   await switchTo(page, 'profile-u-arjun')
-  await expect(page.getByTestId('assistant-insights')).toBeVisible()
+  await expect(page.getByTestId('today-executive')).toBeVisible()
 
   const db = await readDb(page)
   const mine = db.leads.find((l) => l.ownerId === 'u-arjun' && !['lost', 'converted'].includes(l.stage))!
@@ -82,7 +82,7 @@ test('module assistants are mounted where they belong', async ({ page, consolePr
 
   await switchTo(page, 'role-manager')
   await page.goto('/reports')
-  await expect(page.getByTestId('assistant-insights')).toBeVisible()
+  await expect(page.getByTestId('assistant-insights')).toHaveCount(0)
   await page.goto('/today')
   await expect(page.getByTestId('assistant-insights')).toBeVisible()
 
@@ -310,13 +310,13 @@ test('§7 a pipeline move shows up on the manager Today and in Reports', async (
   await moveOnPipelineList(page, 'Divya Menon', 'Negotiation')
   await expect.poll(async () => (await readFull(page)).leads.find((l) => l.name === 'Divya Menon')!.stage).toBe('negotiation')
 
-  await page.getByTestId('sidebar').getByTestId('nav-today').click()
+  await clickNav(page, 'today')
   await expect(page.getByTestId('deals-card')).toBeVisible()
   await expect.poll(negotiationCount).toBe(todayBefore + 1)
   await negotiationTab().click()
   if (todayBefore + 1 <= 6) await expect(page.getByTestId('deals-card').getByTestId('deal-row').filter({ hasText: 'Divya Menon' })).toHaveCount(1)
 
-  await page.getByTestId('sidebar').getByTestId('nav-reports').click()
+  await clickNav(page, 'reports')
   await page.getByRole('navigation', { name: 'Report sections' }).getByRole('button', { name: /^pipeline$/i }).click()
   await expect(page.getByTestId('table-aging')).toBeVisible()
   await expect.poll(agingNegotiation).toBe(reportBefore + 1)

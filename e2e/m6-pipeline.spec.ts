@@ -6,7 +6,7 @@
  * Runs on the 5176 build (default config) or the M6 dev server (e2e/m6-pipeline.dev.config.ts).
  */
 import type { Locator, Page } from '@playwright/test'
-import { expect, test } from './fixtures.ts'
+import { clickNav, expect, test } from './fixtures.ts'
 
 type DbLead = { id: string; name: string; stage: string; ownerId: string | null; lost?: { reason: string }; deal?: { propertyId?: string; bookingAmount?: number }; stageHistory: { stage: string }[] }
 type Db = { leads: DbLead[]; tasks: { leadId?: string; title: string }[]; activities: { leadId?: string; type: string }[] }
@@ -26,7 +26,7 @@ async function switchTo(page: Page, testId: string) {
 async function openPipeline(page: Page, profile: string) {
   await page.goto('/today')
   await switchTo(page, profile)
-  await page.getByTestId('sidebar').getByTestId('nav-pipeline').click()
+  await clickNav(page, 'pipeline')
   await expect(page).toHaveURL(/\/pipeline/)
   await expect(page.getByTestId('pipeline-page')).toBeVisible()
 }
@@ -251,7 +251,7 @@ test('roles: executives see only their own deals and no executive filter; admin 
   const db = await readDb(page)
   for (const [profile, userId] of [['profile-u-arjun', 'u-arjun'], ['profile-u-sneha', 'u-sneha'], ['profile-u-vikram', 'u-vikram']] as const) {
     await switchTo(page, profile)
-    await page.getByTestId('sidebar').getByTestId('nav-pipeline').click()
+    await clickNav(page, 'pipeline')
     await expect(page.getByTestId('pipeline-page')).toBeVisible()
     const own = db.leads.filter((l) => l.ownerId === userId && onBoard(l))
     await expect(page.getByTestId('deal-card')).toHaveCount(own.length)
@@ -259,10 +259,10 @@ test('roles: executives see only their own deals and no executive filter; admin 
     expect(shown.sort()).toEqual(own.map((l) => l.id).sort())
     await expect(page.getByRole('button', { name: /^Executive/ })).toHaveCount(0)
     await expect(page.getByTestId('pipeline-kpis')).toBeVisible()
-    await page.getByTestId('sidebar').getByTestId('nav-today').click()
+    await clickNav(page, 'today')
   }
   await switchTo(page, 'role-admin')
-  await page.getByTestId('sidebar').getByTestId('nav-pipeline').click()
+  await clickNav(page, 'pipeline')
   await expect(page.getByTestId('deal-card')).toHaveCount(db.leads.filter(onBoard).length)
   await expect(page.getByRole('button', { name: /^Executive/ })).toBeVisible()
   expect(consoleProblems).toEqual([])
