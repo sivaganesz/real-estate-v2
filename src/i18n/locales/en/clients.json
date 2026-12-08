@@ -130,7 +130,10 @@
     "token": "Booking amount",
     "date": "Booked on",
     "owner": "Executive",
-    "contact": "Contact"
+    "contact": "Contact",
+    "costSheet": "Estimated cost sheet",
+    "costTotal": "Estimated all-in",
+    "costBreakup": "Base {{base}} · Stamp {{stamp}}% ({{stampAmt}}) · Reg {{reg}}% ({{regAmt}}) · Other {{other}}% ({{otherAmt}})"
   },
   "notes": {
     "title": "Notes",

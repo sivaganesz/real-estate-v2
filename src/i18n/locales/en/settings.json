@@ -96,6 +96,8 @@
     "availabilityHint": "Auto-assignment skips you while you are on leave; your manager is told about your open leads.",
     "availabilityChanged": "You are now: {{status}}",
     "backOn": "Back on",
+    "leaveOpenLeads": "You still have {{count}} open leads. Your manager has been notified for handover.",
+    "viewOpenLeads": "View open leads",
     "prefs": "Theme and language",
     "prefsHint": "Saved in this browser.",
     "themeHint": "Pick how the CRM looks.",

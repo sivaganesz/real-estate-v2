@@ -15,7 +15,8 @@
   "contact": {
     "call": "Call {{name}}",
     "whatsapp": "WhatsApp {{name}}",
-    "email": "Email {{name}}"
+    "email": "Email {{name}}",
+    "withdrawn": "Consent withdrawn (DND)"
   },
   "property": {
     "area": "{{area}} sq ft",

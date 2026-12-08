@@ -10,12 +10,13 @@ import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import type { Lead } from '@/domain/types'
 import { usePermission } from '@/hooks/use-permission'
+import { consentWithdrawn } from '@/lib/consent'
 import { cn } from '@/lib/utils'
 import { mailtoLink, telLink, waLink } from '@/lib/whatsapp'
 import { logContact } from '@/services/activities'
 
 export function ContactActions({ lead, message, size = 'icon-sm', showEmail, onCall, className, labels }: {
-  lead: Pick<Lead, 'id' | 'name' | 'phone' | 'email' | 'ownerId'>
+  lead: Pick<Lead, 'id' | 'name' | 'phone' | 'email' | 'ownerId' | 'consent'>
   /** Prefilled WhatsApp text. */
   message?: string
   size?: 'icon-sm' | 'icon' | 'sm'
@@ -30,33 +31,43 @@ export function ContactActions({ lead, message, size = 'icon-sm', showEmail, onC
   const { t } = useTranslation('domain')
   const { can } = usePermission()
   const mayLog = can('lead.edit', lead)
+  const dnd = consentWithdrawn(lead)
   const btnSize = labels ? 'sm' : size
-  const item = (key: 'call' | 'whatsapp' | 'email', href: string, icon: ReactNode, onClick?: () => void, extra?: string) => {
+  const item = (key: 'call' | 'whatsapp' | 'email', href: string, icon: ReactNode, onClick?: () => void, extra?: string, blocked?: boolean) => {
     const label = t(`contact.${key}`, { name: lead.name })
+    const tip = blocked ? t('contact.withdrawn') : label
     return (
       <Tooltip key={key}>
         <TooltipTrigger asChild>
-          <Button asChild variant="ghost" size={btnSize} className={extra}>
-            <a href={href} target={key === 'whatsapp' ? '_blank' : undefined} rel="noopener noreferrer" aria-label={labels === true ? undefined : label} onClick={(e) => { e.stopPropagation(); onClick?.() }}>
+          {blocked ? (
+            <Button type="button" variant="ghost" size={btnSize} disabled aria-label={labels === true ? undefined : tip} className={extra} onClick={(e) => e.stopPropagation()}>
               {icon}
               {labels && <span>{labels === 'short' ? t(`log.channel.${key}`) : label}</span>}
-            </a>
-          </Button>
+            </Button>
+          ) : (
+            <Button asChild variant="ghost" size={btnSize} className={extra}>
+              <a href={href} target={key === 'whatsapp' ? '_blank' : undefined} rel="noopener noreferrer" aria-label={labels === true ? undefined : label} onClick={(e) => { e.stopPropagation(); onClick?.() }}>
+                {icon}
+                {labels && <span>{labels === 'short' ? t(`log.channel.${key}`) : label}</span>}
+              </a>
+            </Button>
+          )}
         </TooltipTrigger>
-        {labels !== true && <TooltipContent>{label}</TooltipContent>}
+        {(blocked || labels !== true) && <TooltipContent>{tip}</TooltipContent>}
       </Tooltip>
     )
   }
   if (!lead.phone && !lead.email) return null
   return (
     <div className={cn('flex items-center gap-0.5', className)}>
-      {lead.phone && item('call', telLink(lead.phone), <Phone />, onCall)}
+      {lead.phone && item('call', telLink(lead.phone), <Phone />, onCall, undefined, dnd)}
       {lead.phone && item(
         'whatsapp', waLink(lead.phone, message), <MessageCircle />,
         () => { if (mayLog) logContact(lead.id, { channel: 'whatsapp', text: message }) },
         'text-success hover:bg-success-soft hover:text-success',
+        dnd,
       )}
-      {showEmail && lead.email && item('email', mailtoLink(lead.email), <Mail />)}
+      {showEmail && lead.email && item('email', mailtoLink(lead.email), <Mail />, undefined, undefined, dnd)}
     </div>
   )
 }

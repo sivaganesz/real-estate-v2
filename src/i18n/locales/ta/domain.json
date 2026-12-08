@@ -15,7 +15,8 @@
   "contact": {
     "call": "{{name}}-ஐ அழை",
     "whatsapp": "{{name}}-க்கு WhatsApp",
-    "email": "{{name}}-க்கு மின்னஞ்சல்"
+    "email": "{{name}}-க்கு மின்னஞ்சல்",
+    "withdrawn": "சம்மதம் திரும்பப் பெறப்பட்டது (DND)"
   },
   "property": {
     "area": "{{area}} சதுர அடி",

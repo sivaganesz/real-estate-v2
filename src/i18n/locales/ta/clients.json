@@ -130,7 +130,10 @@
     "token": "முன்பதிவுத் தொகை",
     "date": "முன்பதிவு தேதி",
     "owner": "நிர்வாகி",
-    "contact": "தொடர்பு"
+    "contact": "தொடர்பு",
+    "costSheet": "மதிப்பீட்டுச் செலவுத் தாள்",
+    "costTotal": "மொத்த மதிப்பீடு",
+    "costBreakup": "அடிப்படை {{base}} · முத்திரை {{stamp}}% ({{stampAmt}}) · பதிவு {{reg}}% ({{regAmt}}) · மற்றவை {{other}}% ({{otherAmt}})"
   },
   "notes": {
     "title": "குறிப்புகள்",

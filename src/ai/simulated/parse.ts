@@ -597,13 +597,15 @@ export function distance(a: string, b: string): number {
  */
 export function named<T extends { id: string; name: string }>(text: string, list: T[]): T[] {
   const s = ` ${norm(text).toLowerCase()} `
-  const words = s.split(/[^a-z0-9'-]+/).filter(Boolean)
+  const words = s.split(/[^\p{L}\p{N}\p{M}'-]+/u).filter(Boolean)
+  const hitTerm = (term: string) =>
+    new RegExp(`(?:^|[^\\p{L}\\p{N}\\p{M}])${escapeRe(term)}(?:'s)?(?:$|[^\\p{L}\\p{N}\\p{M}])`, 'u').test(s)
   const hits = list.filter((x) => {
     const full = x.name.toLowerCase()
     const first = full.split(/\s+/)[0]
     if (s.includes(x.id.toLowerCase())) return true
-    if (new RegExp(`\\b${escapeRe(full)}\\b`).test(s)) return true
-    if (first.length > 2 && new RegExp(`\\b${escapeRe(first)}(?:'s)?\\b`).test(s)) return true
+    if (hitTerm(full)) return true
+    if (first.length > 2 && hitTerm(first)) return true
     return first.length >= 5 && words.some((w) => w.length >= 5 && distance(w.replace(/'s$/, ''), first) === 1)
   })
   return hits.sort((a, b) => scoreHit(s, b) - scoreHit(s, a) || b.name.length - a.name.length)

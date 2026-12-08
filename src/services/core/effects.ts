@@ -606,7 +606,10 @@ function onUserDeactivated(tx: Tx, e: EventOf<'user.deactivated'>) {
       if (!pick.userId) left++
     } else assignNow(tx, lead, e.redistribute.toUserId, 'redistribution', 'ownerDeactivated')
   }
-  for (const rule of tx.db.settings.assignment.rules) rule.userIds = rule.userIds.filter((id) => id !== user.id)
+  for (const rule of tx.db.settings.assignment.rules) {
+    rule.userIds = rule.userIds.filter((id) => id !== user.id)
+    if (rule.userIds.length === 0) rule.enabled = false
+  }
   if (left) for (const admin of adminIds(tx)) notify(tx, admin, 'deactivatedOwner', { name: user.name, count: left }, { ref: { kind: 'user', id: user.id }, priority: 'high' })
 }
 

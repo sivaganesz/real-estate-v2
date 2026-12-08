@@ -47,18 +47,30 @@ const KIND: Record<TodayKind, { icon: LucideIcon; tone: Tone }> = {
 }
 const PAGE = 8
 
+/** Keep one highest-priority row per lead while preserving lead-less tasks. */
+function dedupeByLead(items: TodayItem[]): TodayItem[] {
+  const seen = new Set<string>()
+  return items.filter((it) => {
+    if (!it.leadId) return true
+    if (seen.has(it.leadId)) return false
+    seen.add(it.leadId)
+    return true
+  })
+}
+
 export function PriorityList({ items, done, db, scores, now }: { items: TodayItem[]; done?: DoneItem[]; db: DB; scores: Map<string, LeadScore>; now: Date }) {
   const { t } = useTranslation('today')
   const [filter, setFilter] = useState<PriorityFilter | 'done'>('all')
   const [all, setAll] = useState(false)
-  const counts = filterCounts(items)
-  const shown = filter === 'done' ? [] : filterItems(items, filter)
+  const uniqueItems = dedupeByLead(items)
+  const counts = filterCounts(uniqueItems)
+  const shown = filter === 'done' ? [] : filterItems(uniqueItems, filter)
   const visibleItems = all ? shown : shown.slice(0, PAGE)
   return (
     <SectionCard
       id="today-priorities"
       title={t('priority.title')}
-      description={t('priority.subtitle', { count: items.length })}
+      description={t('priority.subtitle', { count: uniqueItems.length })}
       icon={ListChecks}
       data-testid="priority-list"
       bodyClassName="flex flex-col gap-3"
@@ -72,7 +84,7 @@ export function PriorityList({ items, done, db, scores, now }: { items: TodayIte
       />
       {filter === 'done' ? (
         <DoneList items={done ?? []} db={db} />
-      ) : items.length === 0 ? (
+      ) : uniqueItems.length === 0 ? (
         <EmptyState
           illustration={EmptyTasks} compact title={t('priority.emptyTitle')} body={t('priority.emptyBody')}
           primary={<Button asChild size="sm"><Link to={paths.leads()}>{t('priority.emptyLeads')}</Link></Button>}
@@ -83,7 +95,7 @@ export function PriorityList({ items, done, db, scores, now }: { items: TodayIte
       ) : (
         <ol className="@container flex flex-col divide-y divide-border/70" aria-label={t('priority.title')}>
           {visibleItems.map((it, i) => (
-            <PriorityRow key={itemKey(it)} item={it} index={items.indexOf(it) + 1} stagger={i} lead={db.leads.find((l) => l.id === it.leadId)} score={it.leadId ? scores.get(it.leadId) : undefined} now={now} db={db} />
+            <PriorityRow key={itemKey(it)} item={it} index={uniqueItems.indexOf(it) + 1} stagger={i} lead={db.leads.find((l) => l.id === it.leadId)} score={it.leadId ? scores.get(it.leadId) : undefined} now={now} db={db} />
           ))}
         </ol>
       )}
