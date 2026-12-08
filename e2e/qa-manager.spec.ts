@@ -655,7 +655,7 @@ test('team pipeline monitoring: every executive\'s deals, executive filter, stal
   await page.getByRole('option', { name: /Sneha Reddy/ }).click()
   await page.keyboard.press('Escape')
   await expect(page).toHaveURL(/owner=u-sneha/)
-  await expect(cards).toHaveCount(db.leads.filter((l) => l.ownerId === 'u-sneha').length)
+  await expect(cards).toHaveCount(db.leads.filter((l) => l.ownerId === 'u-sneha' && !['booked', 'converted', 'lost'].includes(l.stage)).length)
 
   const stalled = page.getByTestId('stalled-panel')
   await expect(stalled.getByTestId('demo-ai-badge').first()).toBeVisible()
@@ -867,14 +867,14 @@ test('R2 manager main journey: queue, assign, auto-assign, reassign, pipeline to
   await expect(page.getByTestId('pipeline-page')).toBeVisible()
   const cardOf = (n: string) => page.getByTestId('deal-card').filter({ has: page.getByRole('link', { name: n, exact: true }) })
   const drag = async (from: Locator, to: Locator) => {
+    await to.scrollIntoViewIfNeeded()
     await from.scrollIntoViewIfNeeded()
     const a = (await from.boundingBox())!
-    await page.mouse.move(a.x + a.width / 2, a.y + a.height - 12)
-    await page.mouse.down()
-    await page.mouse.move(a.x + a.width / 2 + 20, a.y + a.height - 12, { steps: 4 })
-    await to.scrollIntoViewIfNeeded()
     const b = (await to.boundingBox())!
-    await page.mouse.move(b.x + b.width / 2, b.y + 140, { steps: 12 })
+    await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(a.x + a.width / 2 + 12, a.y + a.height / 2, { steps: 5 })
+    await page.mouse.move(b.x + b.width / 2, b.y + 160, { steps: 15 })
     await page.mouse.up()
   }
   const mover = db2.leads.find((l) => l.stage === 'siteVisitDone' && TEAM.includes(l.ownerId ?? ''))!

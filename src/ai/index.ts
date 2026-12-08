@@ -20,10 +20,24 @@ export { rolePrompts } from './prompts'
 
 let instance: AIService | undefined
 
-export function selectProvider(env: { VITE_AI_PROVIDER?: string; VITE_AI_ENDPOINT?: string; VITE_AI_MODEL?: string }): AIService {
+export function selectProvider(env: {
+  VITE_AI_PROVIDER?: string
+  VITE_AI_ENDPOINT?: string
+  VITE_AI_MODEL?: string
+  VITE_AI_TOKEN?: string
+  VITE_PERFOX_AGENT_ID?: string
+  VITE_PERFOX_KB_ID?: string
+}): AIService {
   const simulated = createSimulatedProvider()
   const endpoint = env.VITE_AI_ENDPOINT?.trim()
-  if (env.VITE_AI_PROVIDER === 'live' && endpoint) return createLiveProvider(endpoint, simulated, env.VITE_AI_MODEL || undefined)
+  if (env.VITE_AI_PROVIDER === 'live' && endpoint) {
+    return createLiveProvider(endpoint, simulated, {
+      model: env.VITE_AI_MODEL || undefined,
+      token: env.VITE_AI_TOKEN || undefined,
+      agentId: env.VITE_PERFOX_AGENT_ID || undefined,
+      kbId: env.VITE_PERFOX_KB_ID || undefined,
+    })
+  }
   return simulated
 }
 

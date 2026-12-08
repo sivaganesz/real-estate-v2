@@ -6,7 +6,9 @@
 import { Search } from 'lucide-react'
 import { Suspense, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, Outlet, useLocation, useNavigate } from 'react-router'
+import { Outlet, Link, useLocation, useNavigate } from 'react-router'
+import { toast } from 'sonner'
+import { subscribeDriveUI } from '@/ai/live/drive-ui'
 import { Button } from '@/components/ui/button'
 import { useCurrentUser } from '@/hooks/use-current-user'
 import { useMediaQuery } from '@/hooks/use-media-query'
@@ -65,6 +67,15 @@ export function AppShell() {
   useEffect(() => {
     document.title = `${pageTitle} · ${t('common:appName')}`
   }, [pageTitle, t])
+
+  useEffect(() => subscribeDriveUI((action) => {
+    if (action.kind === 'navigate' && action.to.startsWith('/')) navigate(action.to)
+    else if (action.kind === 'openAiPanel') setAiOpen(true)
+    else if (action.kind === 'toast') {
+      if (action.tone === 'error') toast.error(action.message)
+      else toast.success(action.message)
+    }
+  }), [navigate, setAiOpen])
 
   return (
     <div className="min-h-dvh bg-background">

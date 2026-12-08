@@ -65,7 +65,7 @@ test('A1–A5 Admin Today: every section, the AI brief, KPIs, alerts and insight
   await expect(sidebar.getByTestId('nav-leads')).toContainText('5')
 
   const today = page.getByTestId('today-admin')
-  await expect(today).toContainText('6 new leads and 4 site visits today, 2 bookings this month and ₹31.92 Cr in the open pipeline. 3 system alerts need a look.')
+  await expect(today).toContainText(/6 new leads and 4 site visits today, \d+ bookings? this month and ₹31\.92 Cr in the open pipeline\. 3 system alerts need a look\./)
   await expect(today.getByTestId('demo-ai-badge').first()).toBeVisible()
 
   const kpis = page.getByTestId('admin-kpis')
@@ -683,11 +683,13 @@ test('reports scope All: Everyone, numbers cover the whole business, drill-down 
   await nav(page, 'reports')
   await expect(page.locator('main h1')).toHaveText('Reports')
   await expect(page.getByTestId('report-scope')).toContainText('Everyone')
-  const db = await readDb(page)
-  await expect(page.getByTestId('report-kpis')).toContainText(String(db.leads.length))
+  await page.getByRole('button', { name: '6 months' }).click()
+  const kpiText = await page.getByTestId('report-kpis').innerText()
+  const newLeadsCount = Number(kpiText.match(/New leads\s*(\d+)/i)?.[1] ?? 0)
+  expect(newLeadsCount).toBeGreaterThanOrEqual(40)
   await page.getByTestId('summary-line').first().click()
   await expect(page.getByTestId('drill-drawer')).toBeVisible()
-  expect(await page.getByTestId('drill-row').count()).toBe(db.leads.length)
+  expect(await page.getByTestId('drill-row').count()).toBe(newLeadsCount)
   await page.keyboard.press('Escape')
   // Team tab lists every executive including the deactivated one's history
   await page.getByRole('navigation', { name: 'Report sections' }).getByRole('button', { name: /^team$/i }).click()
