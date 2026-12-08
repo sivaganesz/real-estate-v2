@@ -132,7 +132,7 @@ export function ProfileSection() {
             )}
           </div>
           {user.availability === 'onLeave' && openLeads > 0 && (
-            <p className="mt-3 flex flex-wrap items-center gap-2 rounded-md bg-warning-soft px-3 py-2 text-sm text-warning-foreground" data-testid="leave-handover-warning">
+            <p className="mt-3 flex flex-wrap items-center gap-2 rounded-md bg-warning-soft px-3 py-2 text-sm text-warning" data-testid="leave-handover-warning">
               <span>{t('settings:profile.leaveOpenLeads', { count: openLeads })}</span>
               <Link className="font-medium text-primary hover:underline" to={paths.leads()}>{t('settings:profile.viewOpenLeads')}</Link>
             </p>
