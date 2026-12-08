@@ -102,8 +102,7 @@
     "languageHint": "Menus and labels. Names and notes stay as typed.",
     "theme": {
       "light": "Bright and clear for daytime.",
-      "dark": "Easy on the eyes in the evening.",
-      "system": "Follows your device setting."
+      "dark": "Easy on the eyes in the evening."
     }
   },
   "assignment": {

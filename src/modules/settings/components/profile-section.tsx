@@ -4,7 +4,7 @@
  * wireframe-rebuild/src/features/settings/settings-page.tsx (option cards with a live preview, arrow keys move).
  */
 import { useMemo, useState, type ReactNode } from 'react'
-import { Check, Monitor, Moon, Sun } from 'lucide-react'
+import { Check, Moon, Sun } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Chip } from '@/components/shared/chip'
@@ -29,7 +29,7 @@ import { cn } from '@/lib/utils'
 import { setAvailability, updateUser } from '@/services/users'
 import { SaveBar } from './save-bar'
 
-const THEME_ICON: Record<ThemeChoice, typeof Sun> = { light: Sun, dark: Moon, system: Monitor }
+const THEME_ICON: Record<ThemeChoice, typeof Sun> = { light: Sun, dark: Moon }
 
 export function ProfileSection() {
   const { t, i18n } = useTranslation(['settings', 'common', 'shell'])
@@ -131,7 +131,7 @@ export function ProfileSection() {
       )}
 
       <SectionCard title={t('settings:profile.prefs')} description={t('settings:profile.prefsHint')} bodyClassName="flex flex-col gap-6">
-        <Choice label={t('shell:theme.label')} hint={t('settings:profile.themeHint')} columns={3}>
+        <Choice label={t('shell:theme.label')} hint={t('settings:profile.themeHint')} columns={2}>
           {THEMES.map((v) => {
             const Icon = THEME_ICON[v]
             return (
@@ -219,7 +219,7 @@ function ThemePreview({ choice }: { choice: ThemeChoice }) {
   )
   return (
     <span aria-hidden="true" className="flex h-20 overflow-hidden rounded-lg border">
-      {choice === 'system' ? <>{pane('light')}{pane('dark')}</> : pane(choice)}
+      {pane(choice)}
     </span>
   )
 }

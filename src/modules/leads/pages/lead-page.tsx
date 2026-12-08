@@ -50,7 +50,8 @@ export default function LeadPage() {
   // lg up to 2xl (two columns): Qualification sits in the main column under Stage; at 2xl+ three columns
   const qualUnderStage = useMediaQuery('(min-width: 1024px) and (max-width: 1535.98px)')
   useAISelection(lead ? { kind: 'lead', id: lead.id } : undefined)
-  // the three zones end at different heights: the shorter ones stay in view while the longest scrolls (xl up)
+  // the three zones end at different heights: the shorter ones stay in view while the longest scrolls (lg+ in 2 columns, 2xl+ in 3 columns)
+  const colLeft = useStickyColumn()
   const colSummary = useStickyColumn<HTMLElement>()
   const colMain = useStickyColumn()
   const colRelated = useStickyColumn<HTMLElement>()
@@ -116,13 +117,19 @@ export default function LeadPage() {
             related (qualification, follow-up assistant with its message). From lg to 2xl two columns: the summary rail
             with the follow-up assistant under it, and the main column with Qualification under Stage. Below lg one column, the two related cards side by side
             from md. */}
-        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[300px_minmax(0,1fr)] lg:grid-rows-[auto_1fr] 2xl:grid-cols-[300px_minmax(0,1fr)_340px] 2xl:grid-rows-[auto] min-[1720px]:grid-cols-[320px_minmax(0,1fr)_360px]">
-          <aside ref={colSummary.ref} style={colSummary.style} className={cn('flex min-w-0 flex-col gap-4 lg:col-start-1 lg:row-start-1', STICKY_COLUMN['2xl'])} aria-label={t('leads:detail.summary')}>
-            <LeadHeroCard lead={lead} score={facts.score} temperature={facts.temperature} priority={facts.priority} ownerName={facts.owner} />
-            <RequirementCard lead={lead} />
-            <ClassificationCard lead={lead} />
-          </aside>
-          <div ref={colMain.ref} style={colMain.style} className={cn('flex min-w-0 flex-col gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 2xl:row-span-1', STICKY_COLUMN['2xl'])}>
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[300px_minmax(0,1fr)] 2xl:grid-cols-[300px_minmax(0,1fr)_340px] min-[1720px]:grid-cols-[320px_minmax(0,1fr)_360px]">
+          <div ref={colLeft.ref} style={colLeft.style} className="contents lg:col-start-1 lg:row-start-1 lg:flex lg:min-w-0 lg:flex-col lg:gap-4 lg:max-2xl:sticky lg:max-2xl:top-(--sticky-top) lg:max-2xl:self-start 2xl:contents">
+            <aside ref={colSummary.ref} style={colSummary.style} className={cn('order-1 flex min-w-0 flex-col gap-4 lg:order-none 2xl:col-start-1 2xl:row-start-1', STICKY_COLUMN['2xl'])} aria-label={t('leads:detail.summary')}>
+              <LeadHeroCard lead={lead} score={facts.score} temperature={facts.temperature} priority={facts.priority} ownerName={facts.owner} />
+              <RequirementCard lead={lead} />
+              <ClassificationCard lead={lead} />
+            </aside>
+            <aside ref={colRelated.ref} style={colRelated.style} className={cn('order-3 flex min-w-0 flex-col gap-4 md:max-lg:grid md:max-lg:grid-cols-[repeat(2,minmax(0,1fr))] md:max-lg:items-start lg:order-none 2xl:col-start-3 2xl:row-start-1', STICKY_COLUMN['2xl'])} aria-label={t('leads:detail.related')}>
+              {!qualUnderStage && <QualificationCard lead={lead} />}
+              <ModuleAssistant module="followUp" leadId={lead.id}><MessageComposer lead={lead} embedded /></ModuleAssistant>
+            </aside>
+          </div>
+          <div ref={colMain.ref} style={colMain.style} className={cn('order-2 flex min-w-0 flex-col gap-4 lg:order-none lg:col-start-2 lg:row-start-1 2xl:col-start-2 2xl:row-start-1', STICKY_COLUMN.lg)}>
             <StageSteps lead={lead} />
             {facts.client && <BookingCard client={facts.client} show="property" />}
             {qualUnderStage && <QualificationCard lead={lead} />}
@@ -130,10 +137,6 @@ export default function LeadPage() {
             <QuickActions lead={lead} onMatches={goMatches} />
             <LeadTabs lead={lead} tab={tab} onTab={setTab} />
           </div>
-          <aside ref={colRelated.ref} style={colRelated.style} className={cn('flex min-w-0 flex-col gap-4 md:max-lg:grid md:max-lg:grid-cols-[repeat(2,minmax(0,1fr))] md:max-lg:items-start lg:col-start-1 lg:row-start-2 2xl:col-start-3 2xl:row-start-1', STICKY_COLUMN['2xl'])} aria-label={t('leads:detail.related')}>
-            {!qualUnderStage && <QualificationCard lead={lead} />}
-            <ModuleAssistant module="followUp" leadId={lead.id}><MessageComposer lead={lead} embedded /></ModuleAssistant>
-          </aside>
         </div>
       </div>
     </LeadDialogsProvider>
