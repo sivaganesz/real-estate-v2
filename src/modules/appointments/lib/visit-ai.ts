@@ -172,9 +172,9 @@ export function readOutcomeNotes(text: string, properties: Pick<Property, 'id' |
   if (!s) return { fields, confidence }
 
   if (/\b(ready to book|wants? to book|book(ing)? (it|now|the unit)|pay(ing)? (the )?token|token amount|block(ing)? the unit)\b/.test(s)) { fields.result = 'readyToBook'; confidence.result = 0.9 }
-  else if (/\b(not interested|didn'?t like|did not like|rejected|no interest|not for (them|him|her)|not suitable)\b/.test(s)) { fields.result = 'notInterested'; confidence.result = 0.85 }
   else if (/\b(think(ing)? (about it|it over)|will (decide|think|discuss|get back|confirm)|discuss with|need(s)? time|get back)\b/.test(s)) { fields.result = 'thinking'; confidence.result = 0.8 }
-  else if (/\b(liked|loved|interested|keen|happy with|impressed)\b/.test(s)) { fields.result = 'interested'; confidence.result = 0.8 }
+  else if (/\b(liked|loved|interested|keen|happy with|impressed)\b/.test(s) && !/^\s*(?:not interested|didn'?t like|did not like)\b/.test(s)) { fields.result = 'interested'; confidence.result = 0.8 }
+  else if (/\b(not interested|didn'?t like|did not like|rejected|no interest|not for (them|him|her)|not suitable)\b/.test(s)) { fields.result = 'notInterested'; confidence.result = 0.85 }
 
   if (/\b(loved|very (keen|interested|happy)|really liked|excited|ready to book)\b/.test(s)) { fields.interest = 'high'; confidence.interest = 0.8 }
   else if (/\b(lukewarm|not very|somewhat|so-so|maybe)\b/.test(s)) { fields.interest = 'low'; confidence.interest = 0.7 }
@@ -194,8 +194,8 @@ export function readOutcomeNotes(text: string, properties: Pick<Property, 'id' |
   if (absent.test(s)) { fields.decisionMakerPresent = false; confidence.decisionMakerPresent = 0.8 }
   else if (present.test(s)) { fields.decisionMakerPresent = true; confidence.decisionMakerPresent = 0.7 }
 
-  const sentences = raw.split(/(?<=[.!?;])\s+|\s*,\s*(?=but\b)|\s+but\s+/i).map((x) => x.trim()).filter(Boolean)
-  const concern = sentences.filter((x) => /\b(concern|worried|expensive|costly|price|too (small|far|high|big)|small|far|traffic|noise|kitchen|parking|maintenance|possession|delay|loan|vastu|facing|wants? a bigger|bigger)\b/i.test(x) && !/\b(will|next|call|revisit)\b/i.test(x))
+  const sentences = raw.split(/(?<=[.!?;])\s+|\s*,\s*(?=(?:but|will|next)\b)|\s+but\s+/i).map((x) => x.trim()).filter(Boolean)
+  const concern = sentences.filter((x) => /\b(concern|worried|expensive|costly|price|too (small|far|high|big)|small|far|traffic|noise|kitchen|parking|maintenance|possession|delay|loan|vastu|facing|wants? a bigger|bigger)\b/i.test(x) && !/^(?:will|next|call|revisit)\b/i.test(x))
   if (concern.length) { fields.objections = concern.join('; ').replace(/[.;]+$/, ''); confidence.objections = 0.7 }
   const next = sentences.find((x) => /\b(will|next|call (back|on)|revisit|send|share|by (monday|tuesday|wednesday|thursday|friday|saturday|sunday|weekend|tomorrow))\b/i.test(x))
   if (next) { fields.nextStep = next.replace(/[.;]+$/, ''); confidence.nextStep = 0.65 }

@@ -137,6 +137,7 @@ export default function ActivityPage() {
       classes = appointmentTypeTone.phoneCall
       tone = undefined
     }
+    const displayVia = a.actorId === 'system' && a.via === 'manual' ? 'automation' : a.via
     return {
       id: a.id, day, icon, tone, classes,
       dayLabel: day === today ? t('domain:timeline.today') : day === yesterday ? t('domain:timeline.yesterday') : fmtDate(a.at, i18n.language),
@@ -144,10 +145,10 @@ export default function ActivityPage() {
       title: sentence(t, a),
       body: a.text,
       actor: nameOf(a.actorId),
-      ai: a.via === 'ai',
+      ai: displayVia === 'ai',
       action: (
         <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-meta">
-          <span className={cn('inline-flex h-5 items-center rounded-full px-2 text-micro font-semibold', VIA_TONE[a.via])}>{t(`activity:log.via.${a.via}`)}</span>
+          <span className={cn('inline-flex h-5 items-center rounded-full px-2 text-micro font-semibold', VIA_TONE[displayVia])}>{t(`activity:log.via.${displayVia}`)}</span>
           {uniqueRefs(a, db).map((r) => <EntityLink key={`${r.kind}:${r.id}`} refTo={r} className="max-w-56" />)}
         </span>
       ),

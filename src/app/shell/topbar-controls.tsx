@@ -1,5 +1,5 @@
 /** Small topbar controls: theme menu, EN/த toggle, the "Search or ask AI… Ctrl K" pill, and breadcrumbs. */
-import { Check, ChevronRight, Monitor, Moon, Sparkles, Sun } from 'lucide-react'
+import { Check, ChevronRight, Moon, Sparkles, Sun } from 'lucide-react'
 import { Fragment } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation } from 'react-router'
@@ -13,13 +13,13 @@ import { cn } from '@/lib/utils'
 import { useSessionStore } from '@/store/session-store'
 import { crumbsFor } from '../routes'
 
-const THEME_ICON: Record<ThemeChoice, typeof Sun> = { light: Sun, dark: Moon, system: Monitor }
+const THEME_ICON: Record<ThemeChoice, typeof Sun> = { light: Sun, dark: Moon }
 
 export function ThemeToggle() {
   const { t } = useTranslation('shell')
   const [choice, setChoice] = useTheme()
   const dark = useIsDark()
-  const Icon = choice === 'system' ? Monitor : dark ? Moon : Sun
+  const Icon = dark ? Moon : Sun
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>

@@ -61,7 +61,7 @@ export function MatchList({ matches, side = 'property', actions = {}, empty, lim
       {list.map((m) => {
         const p = m.property
         const cover = coverPhoto(p)
-        const memory = m.memory === 'shared' ? t('domain:match.memory.shared') : m.memory === 'visited' ? t('domain:match.memory.visited') : m.memory === 'liked' ? t('domain:match.memory.liked') : m.memory === 'shortlisted' ? t('domain:match.memory.shortlisted') : null
+        const memory = m.memory === 'shared' ? t('domain:match.memory.shared') : m.memory === 'visited' ? t('domain:match.memory.visited') : m.memory === 'shortlisted' ? t('domain:match.memory.shortlisted') : null
         return (
           <li key={`${m.lead.id}-${p.id}`} className="flex flex-col gap-2 rounded-lg border bg-card p-3 shadow-xs @2xl:flex-row @2xl:items-center">
             <div className="flex min-w-0 flex-1 items-center gap-3">

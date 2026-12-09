@@ -8,7 +8,7 @@
  * announcements. The board never changes data itself: a drop calls `onMove`, and the page decides whether the move
  * needs a dialog (Lost / Booked / Won). Until a move is saved the card stays where it was, so Cancel "returns" it.
  */
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   DndContext, DragOverlay, KeyboardSensor, PointerSensor, closestCenter, pointerWithin, useDraggable, useDroppable, useSensor, useSensors,
   type Announcements, type CollisionDetection, type DragEndEvent, type DragStartEvent, type KeyboardCoordinateGetter, type UniqueIdentifier,
@@ -68,6 +68,7 @@ export function PipelineBoard({ stages, deals, summaries, now, onMove, onOpen }:
   const { t } = useTranslation(['pipeline', 'catalogue'])
   const { can } = usePermission()
   const reduced = useReducedMotion()
+  const scrollRef = useRef<HTMLDivElement>(null)
   const [activeId, setActiveId] = useState<ID | null>(null)
   // which stages are folded: the active ones start open, Booked / Won / Lost folded; not kept across a reload
   const [folded, setFolded] = useState<Record<string, boolean>>({ booked: true, converted: true, lost: true })
@@ -140,7 +141,16 @@ export function PipelineBoard({ stages, deals, summaries, now, onMove, onOpen }:
       onDragCancel={() => setActiveId(null)}
       accessibility={{ announcements, screenReaderInstructions: { draggable: t('pipeline:dnd.instructions') } }}
     >
+      <div className="flex items-center justify-end gap-1 pb-1.5">
+        <Button type="button" variant="outline" size="icon-sm" className="size-7 rounded-full" onClick={() => scrollRef.current?.scrollBy({ left: -260, behavior: 'smooth' })} aria-label="Scroll board left">
+          <ChevronLeft className="size-4" />
+        </Button>
+        <Button type="button" variant="outline" size="icon-sm" className="size-7 rounded-full" onClick={() => scrollRef.current?.scrollBy({ left: 260, behavior: 'smooth' })} aria-label="Scroll board right">
+          <ChevronRight className="size-4" />
+        </Button>
+      </div>
       <div
+        ref={scrollRef}
         className="-mx-4 overflow-x-auto bg-canvas px-4 pb-4 md:mr-0 md:-ml-6 md:pr-0 md:pl-6"
         role="region"
         aria-label={t('pipeline:board.label')}
@@ -185,7 +195,7 @@ function Column({ stage, summary, deals, renderCard, activeId, activeFrom, showA
       aria-label={t('pipeline:board.column', { stage: t(`catalogue:stage.${stage}`), count: deals.length })}
       data-testid={`pipeline-column-${stage}`}
       className={cn(
-        'flex w-[248px] min-w-[236px] flex-1 shrink-0 flex-col overflow-hidden rounded-xl transition-shadow duration-(--dur-fast) 2xl:max-w-[300px]',
+        'flex w-[228px] min-w-[220px] flex-1 shrink-0 flex-col overflow-hidden rounded-xl transition-shadow duration-(--dur-fast) 2xl:max-w-[280px]',
         style.wash,
         dropTarget && cn('ring-2', style.dropRing),
       )}
@@ -208,7 +218,7 @@ function Column({ stage, summary, deals, renderCard, activeId, activeFrom, showA
             <span>{t('pipeline:board.lostSplit', { pre: deals.filter((d) => d.lostArea !== 'postSales').length, post: deals.filter((d) => d.lostArea === 'postSales').length })}</span>
           )}
           {!closed && summary?.avgScore != null && (
-            <span className="inline-flex items-center gap-1.5">
+            <span className="inline-flex items-center gap-1.5" title={t('pipeline:board.avgLabel', { n: summary.avgScore })}>
               {t('pipeline:board.avg')}
               <span className="h-1.5 w-11 overflow-hidden rounded-full bg-card/80" role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={summary.avgScore} aria-label={t('pipeline:board.avgLabel', { n: summary.avgScore })}>
                 <span className={cn('block h-full rounded-full', summary.avgScore >= 70 ? 'bg-success' : summary.avgScore >= 40 ? 'bg-warning' : 'bg-danger')} style={{ width: `${Math.max(4, summary.avgScore)}%` }} />

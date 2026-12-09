@@ -8,7 +8,7 @@
  * past site visit still waiting for its outcome; APT-1007 belongs to Vikram.
  */
 import type { Page } from '@playwright/test'
-import { expect, test } from './fixtures.ts'
+import { clickNav, expect, test } from './fixtures.ts'
 
 type Appt = { id: string; type: string; status: string; start: string; ownerId: string; leadId?: string; propertyIds: string[]; outcome?: { result: string }; cancelReason?: string }
 type Task = { id: string; title: string; status: string; type: string; dueAt: string; ownerId: string; leadId?: string; appointmentId?: string; callResult?: string; autoReason?: string }
@@ -34,7 +34,7 @@ const LEAKED_KEY = /\b(appointments|tasks|domain|catalogue|common):[a-z]|\b(kpi|
 test('calendar: four views, legend and executive filters, current-time line, no leaked keys', async ({ page, consoleProblems }) => {
   await page.goto('/today')
   await switchTo(page, 'role-manager')
-  await page.getByTestId('sidebar').getByTestId('nav-appointments').click()
+  await clickNav(page, 'appointments')
   await expect(page.getByTestId('appointments-page')).toBeVisible()
   await expect(page.getByTestId('time-grid')).toBeVisible()
   const hour = new Date().getHours()
@@ -91,7 +91,7 @@ test('book from a calendar slot: a double booking warns ("Book anyway") but neve
   await page.getByRole('option', { name: new RegExp(`^${lead.name}`) }).click()
   await expect(form.getByTestId('conflict-warning')).toContainText('Vikram')
   await expect(form.getByTestId('conflict-warning')).toContainText('already has')
-  await expect(form.getByTestId('slot-suggestions').getByTestId('demo-ai-badge')).toBeVisible()
+  await expect(form.getByTestId('slot-suggestions')).toBeVisible()
   await expect(form.getByTestId('appointment-save')).toHaveText('Book anyway')
   await form.getByTestId('appointment-save').click()
   await expect(form).toBeHidden()
@@ -234,7 +234,7 @@ test('reschedule from a free slot, no-show with Undo, delete with confirm and Un
   const original = (await readDb(page)).appointments.find((a) => a.id === 'APT-1012')!
   await page.getByTestId('appt-reschedule').click()
   const dlg = page.getByTestId('reschedule-dialog')
-  await expect(dlg.getByTestId('slot-suggestions').getByTestId('demo-ai-badge')).toBeVisible()
+  await expect(dlg.getByTestId('slot-suggestions')).toBeVisible()
   await dlg.getByTestId('slot-suggestions').getByRole('button').first().click()
   await dlg.getByTestId('reschedule-save').click()
   await expect(dlg).toBeHidden()

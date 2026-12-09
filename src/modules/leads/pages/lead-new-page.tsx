@@ -21,7 +21,7 @@ export default function LeadNewPage() {
       <div className="rounded-xl border bg-card p-5 shadow-card md:p-6">
         <LeadEditorBody ed={ed} layout="steps" />
       </div>
-      <div className="sticky bottom-20 z-10 fab-clear flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-popover/95 p-3 shadow-lg backdrop-blur md:bottom-4">
+      <div className="sticky bottom-20 z-10 flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-popover/95 px-5 py-3 shadow-lg backdrop-blur md:bottom-4 md:px-6">
         <LeadEditorFooter ed={ed} layout="steps" onCancel={() => navigate(paths.leads())} />
       </div>
     </div>

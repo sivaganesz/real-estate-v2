@@ -9,7 +9,7 @@
  */
 import type { Locator, Page } from '@playwright/test'
 import { fileURLToPath } from 'node:url'
-import { expect, test } from './fixtures.ts'
+import { clickNav, expect, test } from './fixtures.ts'
 
 type Lead = {
   id: string; name: string; phone: string; stage: string; ownerId: string | null; createdVia: string; importJobId?: string; source: string
@@ -113,7 +113,7 @@ const COMMANDS: { name: string; role: string; phrases: [string, Check][] }[] = [
       ['book a meeting with Karthik on Saturday 4 pm', proposal('Book appointment', 'Karthik Subramanian', '4:00 PM')],
       ['fix visit for Ananya day after tomorrow at 10:30', proposal('Book appointment', 'Site visit', 'Ananya Iyer', '10:30 AM')],
       ['create appointment with Deepak Verma tomorrow 3pm phone call', proposal('Book appointment', 'Phone call', 'Deepak Verma', '3:00 PM')],
-      ['book site visit for Neha on 2nd Dec at 11', proposal('Book appointment', 'Neha Kulkarni', '02 Dec 2026')],
+      ['book site visit for Neha on 2nd Dec at 11', proposal('Book appointment', 'Neha Kulkarni', '02 Dec')],
     ],
   },
   {
@@ -686,7 +686,7 @@ test('admin import reaches the executives; data persists after reload and Reset 
   await switchTo(page, 'role-admin')
   const seed = await readDb(page)
 
-  await page.getByTestId('sidebar').getByTestId('nav-import').click()
+  await clickNav(page, 'import')
   await expect(page.getByTestId('import-hub')).toBeVisible()
   await page.getByTestId('try-leads99acresExport').click()
   await expect(page.getByTestId('to-check')).toBeVisible({ timeout: 20_000 })

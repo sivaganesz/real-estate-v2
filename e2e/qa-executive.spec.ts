@@ -9,7 +9,7 @@
  * Tests named "(EXE-n)" pin a bug found in QA round 1: they assert the CORRECT behaviour and fail until it is fixed.
  */
 import type { Locator, Page } from '@playwright/test'
-import { expect as baseExpect, test } from './fixtures.ts'
+import { clickNav, expect as baseExpect, navHrefs, test } from './fixtures.ts'
 
 // the dev server shares the machine with other agents' servers: give first paints and lazy routes more room
 const expect = baseExpect.configure({ timeout: 15_000 })
@@ -123,7 +123,7 @@ test('Arjun\'s morning: greeting, ranked priorities, and Call / WhatsApp / Done 
   await switchTo(page, 'profile-u-arjun')
   await expect(page.getByTestId('today-executive')).toBeVisible()
   await expect(page.locator('main h1')).toHaveText(/^Good (morning|afternoon|evening), Arjun$/)
-  await expect(page.getByTestId('today-brief')).toContainText('Your priorities and schedule are ready for today.')
+  await expect(page.getByTestId('today-brief')).toContainText(/Today you have|all clear/i)
   await expect(page.locator('main')).not.toContainText(/BANT/)
 
   // ranking follows ROLE_RESEARCH §5.1 plus EXE-2: new uncalled leads, visits soon, overdue, ended-visit outcome, post-visit, hot, stale, due today
@@ -265,12 +265,12 @@ test('each executive sees only their own leads, deals and appointments, and is b
     await switchTo(page, e.testId)
     const db = await readDb(page)
     const own = new Set(db.leads.filter((l) => l.ownerId === e.id && !l.deletedAt).map((l) => l.name))
-    const sidebar = page.getByTestId('sidebar')
-    await expect(sidebar.getByTestId('nav-team')).toHaveCount(0)
-    await expect(sidebar.getByTestId('nav-activity')).toHaveCount(0)
+    const hrefs = await navHrefs(page)
+    expect(hrefs).not.toContain('/team')
+    expect(hrefs).not.toContain('/activity')
 
     // leads list (table): own only, no Unassigned tab, no bulk delete, no assign
-    await sidebar.getByTestId('nav-leads').click()
+    await clickNav(page, 'leads')
     await page.getByRole('button', { name: 'Table', exact: true }).click()
     await expect(page.locator('tbody tr').first()).toBeVisible()
     const shown = await page.locator('tbody tr p.font-semibold').evaluateAll((els) => els.map((x) => (x.firstChild?.textContent ?? '').trim()))
@@ -366,7 +366,7 @@ test('Vikram adds a lead by hand: the duplicate warning (own and someone else\'s
   const farah = (await leadByName(page, 'Farah Khan'))!
   expect(farah).toMatchObject({ phone: '+919123045678', ownerId: 'u-vikram', source: 'phone', stage: 'new' })
   // it shows on his Today as a new lead to call
-  await page.getByTestId('sidebar').getByTestId('nav-today').click()
+  await clickNav(page, 'today')
   await expect(rows(page).filter({ hasText: 'Farah Khan' }).first()).toBeVisible()
   expect(consoleProblems).toEqual([])
 })
@@ -614,7 +614,7 @@ test('a match explanation with two wanted amenities renders without React key er
 test('Sneha\'s calendar: day, week, month and list views show only her appointments', async ({ page, consoleProblems }) => {
   await page.goto('/today')
   await switchTo(page, 'profile-u-sneha')
-  await page.getByTestId('sidebar').getByTestId('nav-appointments').click()
+  await clickNav(page, 'appointments')
   await expect(page.getByTestId('appointments-page')).toBeVisible()
   for (const [label, testId] of [['Day', 'time-grid'], ['Week', 'time-grid'], ['Month', 'month-grid'], ['List', 'agenda-list']] as const) {
     await page.getByRole('navigation', { name: 'Calendar view' }).getByRole('button', { name: label }).click()
@@ -684,7 +684,7 @@ test('completing a visit with an outcome: the stage the dialog shows is the stag
 test('Sneha\'s tasks: quick add on a lead, then complete it', async ({ page, consoleProblems }) => {
   await page.goto('/today')
   await switchTo(page, 'profile-u-sneha')
-  await page.getByTestId('sidebar').getByTestId('nav-tasks').click()
+  await clickNav(page, 'tasks')
   await expect(page.getByTestId('tasks-page')).toBeVisible()
   await page.getByTestId('quick-title').fill('Send Divya the OMR price sheet')
   await page.getByTestId('quick-add').getByRole('combobox').click()
@@ -710,7 +710,7 @@ test('Sneha\'s tasks: quick add on a lead, then complete it', async ({ page, con
 test('Sneha drags deals: Booked needs the amount and creates the client, Lost needs a reason', async ({ page, consoleProblems }) => {
   await page.goto('/today')
   await switchTo(page, 'profile-u-sneha')
-  await page.getByTestId('sidebar').getByTestId('nav-pipeline').click()
+  await clickNav(page, 'pipeline')
   await expect(page.getByTestId('pipeline-board')).toBeVisible()
   const col = (s: string) => page.getByTestId(`pipeline-column-${s}`)
   const card = (name: string) => page.getByTestId('deal-card').filter({ has: page.getByRole('link', { name, exact: true }) })
@@ -813,7 +813,7 @@ test('My performance: each executive gets a personal report with no export', asy
   await page.goto('/today')
   for (const e of EXECS) {
     await switchTo(page, e.testId)
-    await page.getByTestId('sidebar').getByTestId('nav-reports').click()
+    await clickNav(page, 'reports')
     await expect(page.locator('main h1')).toHaveText('My performance')
     await expect(page.getByTestId('report-kpis')).toBeVisible()
     await expect(page.locator('main')).toContainText('Me ·')

@@ -8,12 +8,13 @@ import type { ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { isSameLocalDay } from '@/lib/dates'
 import { fmtTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 export type DayKind = 'done' | 'overdue' | 'visit' | 'followUp' | 'call'
 /** One thing on today's timeline or road. `at` places it on the timeline; `onClick` jumps to it. */
-export type DayEvent = { id: string; kind: DayKind; at: string; label: string; onClick?: () => void }
+export type DayEvent = { id: string; kind: DayKind; at: string; label: string; shortLabel?: string; onClick?: () => void }
 
 const DOT: Record<DayKind, string> = {
   done: 'bg-success', overdue: 'bg-danger', visit: 'bg-warning', followUp: 'bg-primary', call: 'bg-info',
@@ -113,7 +114,8 @@ export function DayTimeline({ events, now, next, title, labels, legend = ['done'
   const start = DAY_START, end = DAY_END
   const pct = (h: number) => Math.min(100, Math.max(0, ((h - start) / (end - start)) * 100))
   const nowPct = pct(nowH)
-  const placed = events.map((e) => { const h = hourOf(e.at); return { ...e, early: h < start, late: h > end, x: pct(h) } })
+  const todayEvents = events.filter((e) => isSameLocalDay(e.at, now))
+  const placed = todayEvents.map((e) => { const h = hourOf(e.at); return { ...e, early: h < start, late: h > end, x: pct(h) } })
   const hours = [9, 11, 13, 15, 17]
   const kindLabel = (k: DayKind) => labels?.[k] ?? t(`v2.timeline.kind.${k}`)
   const hourLabel = (h: number) => { const d = new Date(day); d.setHours(h); return new Intl.DateTimeFormat(i18n.language === 'ta' ? 'ta-IN' : 'en-IN', { hour: 'numeric', hour12: true }).format(d) }
@@ -141,7 +143,7 @@ export function DayTimeline({ events, now, next, title, labels, legend = ['done'
             </Tooltip>
           ))}
           <span className="absolute top-0 h-7 w-0.5 -translate-x-1/2 rounded-full bg-foreground" style={{ left: `${nowPct}%` }} aria-hidden="true">
-            <span className={cn('absolute -top-5 rounded-md bg-foreground px-1.5 py-0.5 text-micro font-bold whitespace-nowrap text-background', nowPct < 12 ? 'left-0' : nowPct > 88 ? 'right-0' : 'left-1/2 -translate-x-1/2')}>
+            <span className={cn('absolute -top-5.5 rounded-md bg-foreground px-1.5 py-0.5 text-micro font-bold whitespace-nowrap text-background', nowPct < 12 ? 'left-0' : nowPct > 84 ? 'right-1' : 'left-1/2 -translate-x-1/2')}>
               {t('v2.timeline.now', { time: fmtTime(now.toISOString(), i18n.language) })}
             </span>
           </span>
@@ -165,7 +167,7 @@ export function DayTimeline({ events, now, next, title, labels, legend = ['done'
 /** The end of the line: a lit house on a hill under the moon and a first star, "Day done 20:00". */
 function DayDoneScene({ label }: { label: string }) {
   return (
-    <span className="flex shrink-0 flex-col items-center gap-0.5" title={label}>
+    <span className="ml-2 flex shrink-0 flex-col items-center gap-0.5" title={label}>
       <svg viewBox="0 0 64 48" className="h-12 w-16" role="img" aria-label={label}>
         <path d="M44 6a7 7 0 1 0 8 9 5.5 5.5 0 1 1-8-9z" fill="var(--sun)" />
         <path d="M14 8l1 2.2 2.4.3-1.8 1.6.5 2.3-2.1-1.2-2.1 1.2.5-2.3-1.8-1.6 2.4-.3z" fill="var(--sun)" opacity=".8" />
@@ -221,7 +223,7 @@ export function DayRoad({ stops, label }: { stops: DayEvent[]; label: string }) 
                   <path d={`M${x - 4.5} ${y}l3.5 3.5 5.5-6`} stroke="#fff" strokeWidth="2.2" fill="none" strokeLinecap="round" />
                 </>
               ) : <circle cx={x} cy={y} r={i === next ? 11 : 9} fill={i === next ? 'var(--hero-accent)' : 'var(--hero-raised)'} stroke={i === next ? 'var(--hero-raised)' : STROKE[s.kind]} strokeWidth="3.5" />}
-              {named && <text x={x} y={y + (y > 62 ? 30 : -18)} fill="rgb(255 255 255 / .92)">{s.label.split(' ')[0]}</text>}
+              {named && s.shortLabel && <text x={x} y={y + (y > 62 ? 30 : -18)} fill="rgb(255 255 255 / .92)">{s.shortLabel}</text>}
             </g>
           )
         })}

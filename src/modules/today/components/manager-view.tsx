@@ -75,12 +75,12 @@ export function ManagerView() {
   const execOf = (id: ID) => firstName(db.users.find((u) => u.id === id)?.name ?? '')
   const teamEvents: DayEvent[] = [
     ...db.tasks.filter((x) => teamIds.has(x.ownerId) && x.status === 'done' && x.completedAt && localDay(x.completedAt) === today)
-      .map((x) => ({ id: `done-${x.id}`, kind: 'done' as const, at: x.completedAt!, label: `${nameOf(x.leadId) ?? x.title} · ${execOf(x.ownerId)}` })),
-    ...data.overdueTasks.map((x) => ({ id: `od-${x.id}`, kind: 'overdue' as const, at: x.dueAt, label: `${nameOf(x.leadId) ?? x.title} · ${execOf(x.ownerId)}`, onClick: () => scrollTo('today-overdue') })),
+      .map((x) => { const ln = nameOf(x.leadId); return { id: `done-${x.id}`, kind: 'done' as const, at: x.completedAt!, label: `${ln ?? x.title} · ${execOf(x.ownerId)}`, shortLabel: ln ? firstName(ln) : undefined } }),
+    ...data.overdueTasks.map((x) => { const ln = nameOf(x.leadId); return { id: `od-${x.id}`, kind: 'overdue' as const, at: x.dueAt, label: `${ln ?? x.title} · ${execOf(x.ownerId)}`, shortLabel: ln ? firstName(ln) : undefined, onClick: () => scrollTo('today-overdue') } }),
     ...db.tasks.filter((x) => teamIds.has(x.ownerId) && x.status === 'open' && localDay(x.dueAt) === today && x.dueAt >= now.toISOString())
-      .map((x) => ({ id: `due-${x.id}`, kind: 'followUp' as const, at: x.dueAt, label: `${nameOf(x.leadId) ?? x.title} · ${execOf(x.ownerId)}` })),
+      .map((x) => { const ln = nameOf(x.leadId); return { id: `due-${x.id}`, kind: 'followUp' as const, at: x.dueAt, label: `${ln ?? x.title} · ${execOf(x.ownerId)}`, shortLabel: ln ? firstName(ln) : undefined } }),
     ...data.visits.filter((a) => a.status !== 'cancelled')
-      .map((a) => ({ id: `v-${a.id}`, kind: (a.type === 'phoneCall' || a.type === 'videoCall' ? 'call' : 'visit') as DayKind, at: a.start, label: `${nameOf(a.leadId) ?? t(`catalogue:appointmentType.${a.type}`)} · ${execOf(a.ownerId)}`, onClick: () => scrollTo('today-team-visits') })),
+      .map((a) => { const ln = nameOf(a.leadId); return { id: `v-${a.id}`, kind: (a.type === 'phoneCall' || a.type === 'videoCall' ? 'call' : 'visit') as DayKind, at: a.start, label: `${ln ?? t(`catalogue:appointmentType.${a.type}`)} · ${execOf(a.ownerId)}`, shortLabel: ln ? firstName(ln) : undefined, onClick: () => scrollTo('today-team-visits') } }),
   ]
   // the follow-ups panel road: done today first, then overdue, then the rest due today (visits stay on the timeline)
   const ORDER: Partial<Record<DayKind, number>> = { done: 0, overdue: 1, followUp: 2 }
@@ -130,10 +130,10 @@ export function ManagerView() {
               <ul className="mt-auto flex flex-col gap-2">
                 {checkIns.length === 0 && <li className="rounded-xl bg-hero-raised p-4 text-sm text-hero-muted">{t('v2.teamDay.allClear')}</li>}
                 {checkIns.map((r) => (
-                  <li key={r.user.id} className="flex items-center gap-3 rounded-xl bg-hero-raised px-4 py-3">
+                  <li key={r.user.id} className="flex items-center gap-3 rounded-xl bg-hero-raised px-3.5 py-2.5">
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-semibold">{t('v2.teamDay.checkIn', { name: r.user.name })}</span>
-                      <span className="block truncate text-meta text-hero-muted">
+                      <span className="block text-sm font-semibold leading-snug">{t('v2.teamDay.checkIn', { name: r.user.name })}</span>
+                      <span className="mt-0.5 block text-meta leading-snug text-hero-muted">
                         {[t('v2.yourDay.overdue', { count: r.overdue }), r.slaBreaches ? t('v2.teamDay.breaches', { count: r.slaBreaches }) : '', t('v2.teamDay.open', { count: r.openLeads })].filter(Boolean).join(' · ')}
                       </span>
                     </span>
@@ -160,7 +160,7 @@ export function ManagerView() {
           <ModuleAssistant module="insights" scope="team" />
         </div>
       </div>
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <TeamTargetCard data={data} leads={leads} db={db} />
         <FunnelCard data={data} />
         <SellingPaceCard db={db} leads={leads} now={now} />

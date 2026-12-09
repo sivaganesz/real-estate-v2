@@ -29,8 +29,11 @@ const REMOVE = /\b(remove|drop|delete|without|exclude|no longer|not interested i
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
 export function editChanges(lead: Lead, text: string, x: { fields: Partial<LeadInput>; meta: FieldMetaMap }): EditChange[] {
-  const remove = REMOVE.test(text)
-  const add = !remove && ADD.test(text)
+  const hasRemove = REMOVE.test(text)
+  const hasAdd = ADD.test(text)
+  const remove = hasRemove && !hasAdd
+  const add = hasAdd && !hasRemove
+  const clauses = hasRemove && hasAdd ? text.split(/\s*(?:,|;|\band\b|\bbut\b)\s*/i).map((c) => c.trim()).filter(Boolean) : []
   const out: EditChange[] = []
   // "need" is inferred from the other fields, not said; NRI only when the message says so
   const paths = Object.keys(x.meta).filter((p) => p !== 'qualification.need' && (p !== 'isNri' || /\bnri\b/i.test(text)))
@@ -42,12 +45,29 @@ export function editChanges(lead: Lead, text: string, x: { fields: Partial<LeadI
     let next: unknown = to
     if (LIST_PATHS.has(path) && Array.isArray(to)) {
       const cur = Array.isArray(from) ? (from as unknown[]) : []
-      next = remove ? cur.filter((v) => !to.includes(v)) : add ? [...new Set([...cur, ...to])] : to
+      if (clauses.length) {
+        const nextList = [...cur]
+        for (const item of to) {
+          const needle = String(item).toLowerCase()
+          const matching = clauses.find((c) => c.toLowerCase().includes(needle))
+          if (matching && REMOVE.test(matching)) {
+            const idx = nextList.indexOf(item)
+            if (idx >= 0) nextList.splice(idx, 1)
+          } else if (matching && ADD.test(matching)) {
+            if (!nextList.includes(item)) nextList.push(item)
+          } else if (!nextList.includes(item)) {
+            nextList.push(item)
+          }
+        }
+        next = nextList
+      } else {
+        next = remove ? cur.filter((v) => !to.includes(v)) : add ? [...new Set([...cur, ...to])] : to
+      }
     }
     if (same(from, next)) continue
     out.push({ path, from, to: next, confidence: x.meta[path]?.confidence })
   }
-  return keepPlacesConsistent(lead, out, remove)
+  return keepPlacesConsistent(lead, out, hasRemove)
 }
 
 /** Cities follow localities: removing a city also removes its localities; a kept locality keeps its city. */

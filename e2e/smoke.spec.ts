@@ -4,7 +4,7 @@
  * /team, that data and preferences persist across a reload, and that the theme and language toggles work.
  */
 import type { Page } from '@playwright/test'
-import { expect, test } from './fixtures.ts'
+import { clickNav, expect, navHrefs, navShell, test } from './fixtures.ts'
 
 const PROFILES = [
   { role: 'admin', userId: 'u-admin', testId: 'role-admin' },
@@ -35,22 +35,21 @@ test('every profile can open every nav item without console errors', async ({ pa
   test.setTimeout(120_000)
   await page.goto('/')
   await expect(page).toHaveURL(/\/today$/)
-  await expect(page.getByTestId('sidebar')).toBeVisible()
+  await expect(navShell(page)).toBeVisible()
 
   for (const profile of PROFILES) {
     await switchTo(page, profile.testId)
     await expect.poll(async () => (await readSession(page))?.state.userId).toBe(profile.userId)
     expect((await readSession(page))?.state.role).toBe(profile.role)
 
-    const sidebar = page.getByTestId('sidebar')
-    const hrefs = await sidebar.locator('a[data-testid^="nav-"]').evaluateAll((els) => els.map((e) => e.getAttribute('href') ?? ''))
+    const hrefs = await navHrefs(page)
     expect(hrefs.length).toBeGreaterThan(4)
     if (profile.role === 'executive') expect(hrefs).not.toContain('/team')
     else expect(hrefs).toContain('/team')
 
     for (const href of hrefs) {
-      // client-side navigation through the real sidebar link
-      await sidebar.locator(`a[data-testid^="nav-"][href="${href}"]`).click()
+      const key = href.replace(/^\//, '').split('/')[0]
+      await clickNav(page, key)
       await expect(page).toHaveURL(new RegExp(`${href.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`))
       await expect(page.locator('main h1')).toBeVisible()
       await expect(page.getByTestId('no-access')).toHaveCount(0)
@@ -74,7 +73,7 @@ test('an executive sees NoAccess on /team and can go back to Today', async ({ pa
 test('switching to an executive on a manager-only page redirects to Today', async ({ page, consoleProblems }) => {
   await page.goto('/')
   await switchTo(page, 'role-manager')
-  await page.getByTestId('sidebar').getByTestId('nav-team').click()
+  await clickNav(page, 'team')
   await expect(page).toHaveURL(/\/team$/)
   await expect(page.getByTestId('no-access')).toHaveCount(0)
   await switchTo(page, 'profile-u-sneha')
@@ -123,7 +122,7 @@ test('Ctrl+K opens the AI panel and Escape closes it', async ({ page, consolePro
 test('unknown URLs show the not-found page inside the shell', async ({ page }) => {
   await page.goto('/no-such-page')
   await expect(page.getByTestId('not-found')).toBeVisible()
-  await expect(page.getByTestId('sidebar')).toBeVisible()
+  await expect(navShell(page)).toBeVisible()
 })
 
 test('phone shows the bottom tabs and the menu sheet @phone', async ({ page, consoleProblems }) => {

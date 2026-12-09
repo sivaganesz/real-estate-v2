@@ -26,6 +26,15 @@ export function BookingCard({ client: c, show }: { client: Client; show: 'proper
   const canClient = can('client.view', c)
   const canLead = lead ? can('lead.view', lead) : false
   const verified = c.documents.filter((d) => d.status === 'verified').length
+  const costs = db.settings.costs
+  const costBreakup = c.dealValue
+    ? {
+        stamp: Math.round((c.dealValue * costs.stampDutyPct) / 100),
+        reg: Math.round((c.dealValue * costs.registrationPct) / 100),
+        other: Math.round((c.dealValue * costs.otherPct) / 100),
+      }
+    : undefined
+  const estimatedAllIn = costBreakup && c.dealValue ? c.dealValue + costBreakup.stamp + costBreakup.reg + costBreakup.other : undefined
 
   return (
     <SectionCard
@@ -52,6 +61,25 @@ export function BookingCard({ client: c, show }: { client: Client; show: 'proper
         { key: 'd', label: t('clients:booking.date'), value: fmtDate(c.bookedAt, i18n.language) },
         { key: 'docs', label: t('clients:booking.docs'), value: c.documents.length ? t('clients:booking.docsValue', { verified, total: c.documents.length }) : '—' },
       ]} />
+      {costBreakup && estimatedAllIn !== undefined && c.dealValue && (
+        <div className="mt-3 rounded-md border bg-muted/30 px-3 py-2 text-xs text-muted-foreground" data-testid="cost-sheet-preview">
+          <div className="flex flex-wrap items-center justify-between gap-2 font-medium text-foreground">
+            <span>{t('clients:booking.costSheet')}</span>
+            <span className="tabular-nums">{t('clients:booking.costTotal')}: {inr(estimatedAllIn)}</span>
+          </div>
+          <p className="mt-0.5 tabular-nums">
+            {t('clients:booking.costBreakup', {
+              base: inr(c.dealValue),
+              stamp: costs.stampDutyPct,
+              stampAmt: inr(costBreakup.stamp),
+              reg: costs.registrationPct,
+              regAmt: inr(costBreakup.reg),
+              other: costs.otherPct,
+              otherAmt: inr(costBreakup.other),
+            })}
+          </p>
+        </div>
+      )}
     </SectionCard>
   )
 }

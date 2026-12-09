@@ -1,30 +1,38 @@
 /**
- * Light, dark or "match my device". Ported from wireframe-rebuild/src/lib/theme.ts (key renamed to crm-e2e-theme).
+ * Light or dark theme. Ported from wireframe-rebuild/src/lib/theme.ts (key renamed to crm-e2e-theme).
  * The colours live in index.css (`:root` light, `.dark` dark); this only puts `.dark` and `color-scheme` on <html>.
  * index.html applies the saved choice before the page draws, so a dark page never flashes white.
- * The default (nothing saved yet) is "system", the same rule the pre-paint script in index.html uses.
+ * When nothing is saved yet, dark is applied if the system prefers dark; otherwise light.
  */
 import { useSyncExternalStore } from 'react'
 
-export type ThemeChoice = 'light' | 'dark' | 'system'
-export const THEMES: ThemeChoice[] = ['light', 'dark', 'system']
+export type ThemeChoice = 'light' | 'dark'
+export const THEMES: ThemeChoice[] = ['light', 'dark']
 export const THEME_STORAGE_KEY = 'crm-e2e-theme'
 
-function stored(): ThemeChoice {
+const deviceDarkQuery = () =>
+  typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+    ? window.matchMedia('(prefers-color-scheme: dark)')
+    : null
+
+function defaultTheme(): ThemeChoice {
+  return deviceDarkQuery()?.matches ? 'dark' : 'light'
+}
+
+function readSaved(): ThemeChoice | null {
   try {
     const v = localStorage.getItem(THEME_STORAGE_KEY)
-    return v === 'dark' || v === 'light' ? v : 'system'
+    return v === 'dark' || v === 'light' ? v : null
   } catch {
-    return 'system' // storage blocked: follow the device
+    return null
   }
 }
 
-let current: ThemeChoice = typeof window === 'undefined' ? 'system' : stored()
+let current: ThemeChoice = typeof window === 'undefined' ? 'light' : (readSaved() ?? defaultTheme())
 const listeners = new Set<() => void>()
-const deviceDark = () => window.matchMedia('(prefers-color-scheme: dark)')
 
 export function isDarkApplied(): boolean {
-  return current === 'dark' || (current === 'system' && deviceDark().matches)
+  return current === 'dark'
 }
 
 function apply() {
@@ -44,11 +52,12 @@ export function setTheme(choice: ThemeChoice) {
   listeners.forEach((l) => l())
 }
 
-/** Once, at start: apply the saved choice and follow the device while "match my device" is on. */
+/** Once, at start: apply the saved choice (or fall back to the system dark/light preference until one is saved). */
 export function initTheme() {
   apply()
-  deviceDark().addEventListener('change', () => {
-    if (current === 'system') {
+  deviceDarkQuery()?.addEventListener('change', (e) => {
+    if (readSaved() === null) {
+      current = e.matches ? 'dark' : 'light'
       apply()
       listeners.forEach((l) => l())
     }
@@ -63,11 +72,11 @@ const subscribe = (l: () => void) => {
 }
 
 export function useTheme(): [ThemeChoice, (choice: ThemeChoice) => void] {
-  const choice = useSyncExternalStore(subscribe, () => current, () => 'system' as ThemeChoice)
+  const choice = useSyncExternalStore(subscribe, () => current, () => 'light' as ThemeChoice)
   return [choice, setTheme]
 }
 
-/** true while dark colours are on screen (resolves "system"). */
+/** true while dark colours are on screen. */
 export function useIsDark(): boolean {
   return useSyncExternalStore(subscribe, isDarkApplied, () => false)
 }

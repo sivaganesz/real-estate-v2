@@ -43,8 +43,8 @@ export function PropertiesTable({ rows, matchCounts, selected, onSelectedChange,
             {/* on phones the table opens by default: no thumbnail and a narrower title, so price and status stay in view */}
             {cover ? <img src={cover.url} alt="" className="size-10 shrink-0 rounded-md object-cover max-sm:hidden" /> : <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-primary-soft text-primary max-sm:hidden"><Building2 className="size-4" aria-hidden="true" /></span>}
             <span className="min-w-0">
-              <Link to={paths.property(p.id)} onClick={(e) => e.stopPropagation()} className="block max-w-40 truncate font-medium hover:underline sm:max-w-72">{p.title}</Link>
-              <span className="block max-w-40 truncate text-meta text-muted-foreground sm:max-w-72">{p.id}{p.listing !== 'live' ? ` · ${t(`catalogue:listing.${p.listing}`)}` : ''}<span className="lg:hidden"> · {p.location.locality}</span></span>
+              <Link to={paths.property(p.id)} onClick={(e) => e.stopPropagation()} className="block max-w-40 truncate font-medium hover:underline sm:max-w-52 2xl:max-w-72">{p.title}</Link>
+              <span className="block max-w-40 truncate text-meta text-muted-foreground sm:max-w-52 2xl:max-w-72">{p.id}{p.listing !== 'live' ? ` · ${t(`catalogue:listing.${p.listing}`)}` : ''}<span className="lg:hidden"> · {p.location.locality}</span></span>
               {/* below md the Status column is hidden: the pill sits under the title instead */}
               <AvailabilityPill status={p.status} className="mt-1 md:hidden" />
             </span>
@@ -52,7 +52,7 @@ export function PropertiesTable({ rows, matchCounts, selected, onSelectedChange,
         )
       },
     },
-    { key: 'place', header: t('properties:table.place'), hideBelow: 'lg', cell: (p) => <span className="block max-w-40 truncate">{p.location.locality}<span className="block text-meta text-muted-foreground">{p.location.city}</span></span> },
+    { key: 'place', header: t('properties:table.place'), hideBelow: 'lg', cell: (p) => <span className="block max-w-28 truncate 2xl:max-w-40">{p.location.locality}<span className="block text-meta text-muted-foreground">{p.location.city}</span></span> },
     { key: 'type', header: t('properties:table.type'), hideBelow: 'lg', cell: (p) => <span>{p.configuration ? `${configLabel(p.configuration)} · ` : ''}{t(`catalogue:propertyType.${p.type}`)}</span> },
     {
       // the area, and under it what matters for the type: bedrooms and bathrooms for flats and houses, the plot's
@@ -108,11 +108,11 @@ export function PropertiesTable({ rows, matchCounts, selected, onSelectedChange,
         const tone = TONE[scoreTone(s)]
         const label = t('properties:table.healthLabel', { score: s })
         return (
-          <span role="img" aria-label={label} title={label} className="flex items-center gap-2.5">
-            <span aria-hidden="true" className="h-1.5 w-12 shrink-0 overflow-hidden rounded-full bg-muted">
+          <span role="img" aria-label={label} title={label} className="flex items-center gap-2 whitespace-nowrap">
+            <span aria-hidden="true" className="h-1.5 w-10 shrink-0 overflow-hidden rounded-full bg-muted">
               <span className={cn('block h-full rounded-full', tone.solid)} style={{ width: `${Math.max(0, Math.min(100, s))}%` }} />
             </span>
-            <span aria-hidden="true" className={cn('w-9 text-right text-meta font-medium tabular-nums', tone.text)}>{s}%</span>
+            <span aria-hidden="true" className={cn('w-8 text-right text-meta font-medium tabular-nums', tone.text)}>{s}%</span>
           </span>
         )
       },

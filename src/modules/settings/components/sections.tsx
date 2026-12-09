@@ -26,7 +26,7 @@ export function SettingsNav({ current, allowed, className }: { current: SectionK
             )}
           >
             <s.icon className="size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-            <span className="truncate">{t(`section.${s.key}.title`)}</span>
+            <span className="leading-snug">{t(`section.${s.key}.title`)}</span>
           </Link>
         )
       })}

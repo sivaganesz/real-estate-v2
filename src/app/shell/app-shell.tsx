@@ -7,6 +7,8 @@ import { Search } from 'lucide-react'
 import { Suspense, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Outlet, useLocation, useNavigate } from 'react-router'
+import { toast } from 'sonner'
+import { subscribeDriveUI } from '@/ai/live/drive-ui'
 import { Button } from '@/components/ui/button'
 import { useCurrentUser } from '@/hooks/use-current-user'
 import { useMediaQuery } from '@/hooks/use-media-query'
@@ -18,9 +20,9 @@ import { useSessionStore } from '@/store/session-store'
 import { RouteErrorBoundary } from '../error-boundary'
 import { findRoute, titleKeyOf } from '../routes'
 import { AiLauncher } from './ai-launcher'
-import { BottomTabs, MobileMenuButton, MobileNavSheet, MobileProfileButton } from './mobile-nav'
+import { BottomTabs, MobileNavSheet, MobileProfileButton } from './mobile-nav'
 import { NotificationBell } from './notification-bell'
-import { Sidebar } from './sidebar'
+import { LogoMark, Sidebar } from './sidebar'
 import { AskAiBar, Crumbs, LanguageToggle, ThemeToggle } from './topbar-controls'
 
 function PageFallback() {
@@ -63,6 +65,15 @@ export function AppShell() {
     document.title = `${pageTitle} · ${t('common:appName')}`
   }, [pageTitle, t])
 
+  useEffect(() => subscribeDriveUI((action) => {
+    if (action.kind === 'navigate' && action.to.startsWith('/')) navigate(action.to)
+    else if (action.kind === 'openAiPanel') setAiOpen(true)
+    else if (action.kind === 'toast') {
+      if (action.tone === 'error') toast.error(action.message)
+      else toast.success(action.message)
+    }
+  }), [navigate, setAiOpen])
+
   return (
     <div className="min-h-dvh bg-background">
       <a href="#main" className="sr-only z-50 rounded-md bg-card px-3 py-2 shadow-lg focus:not-sr-only focus:fixed focus:top-2 focus:left-2">
@@ -74,28 +85,29 @@ export function AppShell() {
         <header
           data-testid="topbar"
           className={cn(
-            'sticky top-0 z-20 flex h-[52px] items-center gap-2 bg-background/80 px-2 backdrop-blur md:h-14 md:gap-3 md:px-6 lg:px-8',
-            'border-b transition-colors duration-(--dur-fast)',
+            'sticky top-0 z-20 bg-background/85 backdrop-blur border-b transition-colors duration-(--dur-fast)',
             scrolled ? 'border-border' : 'border-transparent',
           )}
         >
-          <MobileMenuButton onClick={() => setMenuOpen(true)} />
-          <div className="min-w-0 flex-1 md:flex-none md:basis-1/4">
-            <Crumbs />
-          </div>
-          <div className="hidden flex-1 justify-center md:flex">
-            <AskAiBar />
-          </div>
-          <div className="flex items-center gap-0.5 md:gap-1">
-            <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setAiOpen(true)} aria-label={t('shell:topbar.search')}>
-              <Search className="size-5" aria-hidden="true" />
-            </Button>
-            <NotificationBell />
-            <div className="hidden items-center gap-0.5 md:flex">
-              <ThemeToggle />
-              <LanguageToggle />
+          <div className="flex h-[52px] items-center gap-2 px-2 md:h-14 md:gap-3 md:px-6 lg:px-8">
+            <LogoMark className="ml-1 md:hidden" />
+            <div className="min-w-0 flex-1 md:flex-none md:basis-1/4">
+              <Crumbs />
             </div>
-            <MobileProfileButton />
+            <div className="hidden flex-1 justify-center md:flex">
+              <AskAiBar />
+            </div>
+            <div className="flex items-center gap-0.5 md:gap-1">
+              <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setAiOpen(true)} aria-label={t('shell:topbar.search')}>
+                <Search className="size-5" aria-hidden="true" />
+              </Button>
+              <NotificationBell />
+              <div className="hidden items-center gap-0.5 md:flex">
+                <ThemeToggle />
+                <LanguageToggle />
+              </div>
+              <MobileProfileButton />
+            </div>
           </div>
         </header>
         <main id="main" tabIndex={-1} className="mx-auto w-full max-w-[1600px] flex-1 px-4 pt-5 pb-28 outline-none md:pt-6 md:pr-20 md:pb-24 md:pl-6 lg:pl-8">

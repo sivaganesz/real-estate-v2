@@ -166,8 +166,21 @@ export function LocationCard({ p, editable = false }: { p: Property; editable?: 
 
 function MapFrame({ spot, span, title, className }: { spot: MapSpot; span?: number; title: string; className?: string }) {
   return (
-    <iframe title={title} src={osmEmbedUrl(spot, span)} loading="lazy" referrerPolicy="no-referrer"
-      className={`block w-full border-0 bg-muted ${className ?? ''}`} />
+    <div className={`relative w-full overflow-hidden bg-muted/40 ${className ?? ''}`}>
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-[linear-gradient(to_right,var(--border)_1px,transparent_1px),linear-gradient(to_bottom,var(--border)_1px,transparent_1px)] bg-[size:28px_28px] text-muted-foreground opacity-80"
+      >
+        <span className="flex size-10 items-center justify-center rounded-full border bg-card text-primary shadow-sm">
+          <MapPin className="size-5" strokeWidth={1.75} />
+        </span>
+        <span className="rounded-full border bg-card/90 px-2.5 py-0.5 text-micro font-medium text-foreground shadow-xs">
+          {spot.area} · {spot.lat.toFixed(3)}, {spot.lng.toFixed(3)}
+        </span>
+      </div>
+      <iframe title={title} src={osmEmbedUrl(spot, span)} loading="lazy" referrerPolicy="no-referrer"
+        className="relative z-[1] block size-full border-0 bg-transparent" />
+    </div>
   )
 }
 

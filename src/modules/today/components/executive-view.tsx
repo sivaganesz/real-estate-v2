@@ -11,7 +11,6 @@ import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 import { paths } from '@/app/paths'
 import { askAssistant } from '@/components/ai/chat-store'
-import { ModuleAssistant } from '@/components/ai/module-assistant'
 import { Button } from '@/components/ui/button'
 import { OPEN_STAGES } from '@/domain/catalogue'
 import { STICKY_COLUMN, useStickyColumn } from '@/hooks/use-sticky-column'
@@ -21,7 +20,7 @@ import { cn } from '@/lib/utils'
 import { telLink } from '@/lib/whatsapp'
 import { executiveBriefFacts, executiveToday, type TodayItem } from '@/services/queries/today'
 import { visible } from '@/services/queries/visibility'
-import { greetingKey } from '../lib/brief'
+import { executiveBrief, greetingKey } from '../lib/brief'
 import { doneTodayItems, spotlightLeads } from '../lib/exec-summary'
 import { itemKey, reasonParams } from '../lib/slots'
 import { AppointmentsTimeline } from './appointments-timeline'
@@ -49,6 +48,7 @@ export function ExecutiveView() {
   const { data, db, user, now } = useToday(executiveToday)
   const navigate = useNavigate()
   const facts = executiveBriefFacts(data, now)
+  const brief = executiveBrief(facts)
   const mine = useMemo(() => visible.leads(db, user), [db, user])
   // the clients assigned to this user, as the Clients page lists them (booked property in our inventory)
   const clients = useMemo(() => listedClients(visible.clients(db, user).filter((c) => c.ownerId === user.id), db.properties), [db, user])
@@ -69,17 +69,30 @@ export function ExecutiveView() {
   // today's timeline and the Your day road: what was done, then the open priorities, plus today's appointments
   const leadName = (id?: string) => (id ? db.leads.find((l) => l.id === id)?.name : undefined)
   const kindOf = (it: TodayItem): DayKind => it.overdue ? 'overdue' : it.kind === 'visitSoon' || it.kind === 'visitOutcome' ? 'visit' : it.kind === 'uncalledNew' || it.kind === 'postVisitCall' ? 'call' : 'followUp'
-  const doneEvents: DayEvent[] = doneItems.map((d) => ({
-    id: d.kind === 'task' ? `done-${d.task.id}` : `done-${d.appointment.id}`, kind: 'done' as const, at: d.at,
-    label: leadName(d.kind === 'task' ? d.task.leadId : d.appointment.leadId) ?? (d.kind === 'task' ? d.task.title : t(`catalogue:appointmentType.${d.appointment.type}`)),
-  })).reverse()
-  const openEvents: DayEvent[] = data.items.map((it) => ({
-    id: itemKey(it), kind: kindOf(it), at: it.dueAt ?? now.toISOString(), label: String(it.params.name || it.params.title || ''), onClick: () => focusRow(`today-item-${itemKey(it)}`),
-  }))
+  const doneEvents: DayEvent[] = doneItems.map((d) => {
+    const ln = leadName(d.kind === 'task' ? d.task.leadId : d.appointment.leadId)
+    return {
+      id: d.kind === 'task' ? `done-${d.task.id}` : `done-${d.appointment.id}`, kind: 'done' as const, at: d.at,
+      label: ln ?? (d.kind === 'task' ? d.task.title : t(`catalogue:appointmentType.${d.appointment.type}`)),
+      shortLabel: ln ? firstName(ln) : undefined,
+    }
+  }).reverse()
+  const openEvents: DayEvent[] = data.items
+    .filter((it) => !!it.dueAt)
+    .map((it) => {
+      const ln = leadName(it.leadId)
+      return {
+        id: itemKey(it), kind: kindOf(it), at: it.dueAt!, label: String(it.params.name || it.params.title || ''),
+        shortLabel: ln ? firstName(ln) : undefined, onClick: () => focusRow(`today-item-${itemKey(it)}`),
+      }
+    })
   const itemRefs = new Set(data.items.map((it) => it.ref.id))
   const apptEvents: DayEvent[] = data.appointments
     .filter((a) => !itemRefs.has(a.id) && a.status !== 'completed' && a.status !== 'noShow' && a.status !== 'cancelled')
-    .map((a) => ({ id: `appt-${a.id}`, kind: a.type === 'phoneCall' || a.type === 'videoCall' ? 'call' : 'visit', at: a.start, label: leadName(a.leadId) ?? t(`catalogue:appointmentType.${a.type}`), onClick: () => scrollTo('today-appts') }))
+    .map((a) => {
+      const ln = leadName(a.leadId)
+      return { id: `appt-${a.id}`, kind: a.type === 'phoneCall' || a.type === 'videoCall' ? 'call' : 'visit', at: a.start, label: ln ?? t(`catalogue:appointmentType.${a.type}`), shortLabel: ln ? firstName(ln) : undefined, onClick: () => scrollTo('today-appts') }
+    })
   const timelineEvents = [...doneEvents, ...openEvents, ...apptEvents]
   const firstOverdue = data.items.find((it) => it.overdue)
   const rank = data.rank
@@ -94,7 +107,19 @@ export function ExecutiveView() {
           <span className="font-semibold text-foreground">{t('v2.banner.toActOn', { count: data.items.length })}</span>
           <LiveDot label={t('v2.banner.live')} />
         </>}
-        brief={t('v2.banner.ready')}
+        brief={
+          <>
+            {brief.summary.key === 'brief.exec.clear'
+              ? t(brief.summary.key)
+              : t(brief.summary.key, {
+                  visits: t('brief.exec.n.visits', { count: Number(brief.summary.params.visits ?? 0) }),
+                  followUps: t('brief.exec.n.followUps', { count: Number(brief.summary.params.followUps ?? 0) }),
+                  overdue: brief.summary.params.overdue ?? 0,
+                  newLeads: t('brief.exec.n.newLeads', { count: Number(brief.summary.params.newLeads ?? 0) }),
+                })}
+            {brief.start ? <> {t(brief.start.key, brief.start.params)}</> : null}
+          </>
+        }
         actions={<>
           <Button asChild variant="secondary" className="rounded-full"><Link to={`${paths.leads()}?add=1`} data-testid="today-new-lead"><UserPlus className="text-primary" />{t('v2.hero.newLead')}</Link></Button>
           <Button className="rounded-full" onClick={() => askAssistant("Show today's pending tasks")} data-testid="today-plan-day"><Sparkles />{t('v2.hero.planDay')}</Button>
@@ -202,7 +227,6 @@ export function ExecutiveView() {
           </div>
           <div className="order-3 min-w-0"><TargetsCard data={data} now={now} /></div>
           <div className="order-7 min-w-0"><MatchesCard matches={data.matches} db={db} /></div>
-          <div className="order-8 min-w-0"><ModuleAssistant module="insights" scope="personal" /></div>
         </div>
       </div>
 

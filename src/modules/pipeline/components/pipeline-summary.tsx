@@ -3,9 +3,9 @@
  * grid (open leads, win rate with a won / lost bar, the weakest step, what needs attention), a green Booked card with a
  * 30 days / 90 days / all time switch and the running total as a step chart (the latest booking when the period is empty), and a "Lost · 30 days" card showing where those leads dropped out.
  */
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
-import { AlarmClock, Check, TrendingDown, TrendingUp, Trophy, Users, X } from 'lucide-react'
+import { AlarmClock, Check, ChevronDown, TrendingDown, TrendingUp, Trophy, Users, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { UserAvatar } from '@/components/shared/user-avatar'
 import type { PipelineStageKey, User } from '@/domain/types'
@@ -66,8 +66,21 @@ export function PipelineSummary({ totals, openLeads, weakest, attention, booked,
   // the step chart: the running booked total across the 30 days (flat line when nothing was booked)
   const top = Math.max(1, booked.value)
   const path = booked.steps.reduce((d, p) => `${d} H${(p.x * 300).toFixed(1)} V${(84 - (p.y / top) * 76).toFixed(1)}`, 'M0 84') + ' H300'
+  const [mobileOpen, setMobileOpen] = useState(false)
   return (
-    <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:h-[184px] xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1.3fr)_minmax(0,1.1fr)]" data-testid="pipeline-kpis">
+    <div data-testid="pipeline-kpis">
+      <button
+        type="button"
+        onClick={() => setMobileOpen((v) => !v)}
+        aria-expanded={mobileOpen}
+        className="flex w-full items-center justify-between gap-2 rounded-xl border bg-card px-3.5 py-2.5 text-left text-meta shadow-card md:hidden"
+      >
+        <span className="min-w-0 truncate tabular-nums">
+          <strong className="font-semibold text-foreground">{openLeads}</strong> {t('pipeline:summary.open').toLowerCase()} · <strong className="font-semibold text-foreground">{inrShort(totals.openValue)}</strong> · {closed ? `${totals.winRate}%` : '—'} {t('pipeline:summary.winRate').toLowerCase()} · <strong className="font-semibold text-success">{inrShort(booked.value)}</strong>
+        </span>
+        <ChevronDown className={cn('size-4 shrink-0 text-muted-foreground transition-transform', mobileOpen && 'rotate-180')} aria-hidden="true" />
+      </button>
+      <div className={cn('grid-cols-1 gap-3 md:grid md:grid-cols-2 xl:h-[184px] xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1.3fr)_minmax(0,1.1fr)]', mobileOpen ? 'mt-3 grid' : 'hidden')}>
       <div className="grid grid-cols-2 gap-3 md:col-span-2 md:grid-cols-4 xl:col-span-1 xl:grid-cols-2 xl:grid-rows-2">
         <Small label={t('pipeline:summary.open')} icon={Users} tone="bg-primary-soft text-primary" value={openLeads}
           sub={t('pipeline:summary.openSub', { value: inrShort(totals.openValue) })} testId="kpi-open" />
@@ -159,6 +172,7 @@ export function PipelineSummary({ totals, openLeads, weakest, attention, booked,
           ))}
         </span>
       </button>
+      </div>
     </div>
   )
 }

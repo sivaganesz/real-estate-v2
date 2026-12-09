@@ -6,11 +6,11 @@ import { cn } from '@/lib/utils'
 export function AISuggestionChip({ children, onClick, className, title }: { children: ReactNode; onClick?: () => void; className?: string; title?: string }) {
   // the text is cut to one line: the full suggestion shows on hover
   const tip = title ?? (typeof children === 'string' ? children : undefined)
-  const cls = cn('inline-flex max-w-full items-center gap-1 rounded-md bg-ai-soft px-2 py-1 text-left text-meta font-medium text-ai', className)
+  const cls = cn('inline-flex max-w-full items-start gap-1.5 rounded-md bg-ai-soft px-2 py-1 text-left text-meta font-medium text-ai', className)
   const inner = (
     <>
-      <Sparkles className="size-3 shrink-0" aria-hidden="true" />
-      <span className="truncate">{children}</span>
+      <Sparkles className="mt-0.5 size-3 shrink-0" aria-hidden="true" />
+      <span className="line-clamp-2 leading-snug">{children}</span>
     </>
   )
   return onClick ? (

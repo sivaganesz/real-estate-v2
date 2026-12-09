@@ -6,7 +6,7 @@
  * journey; the text PDF (pdf.js) and pasted text cover document extraction offline.
  */
 import type { Page } from '@playwright/test'
-import { expect, test } from './fixtures.ts'
+import { clickNav, expect, test } from './fixtures.ts'
 
 type Lead = { id: string; name: string; ownerId: string | null; importJobId?: string; phone: string }
 type Property = { id: string; title: string; importJobId?: string }
@@ -37,7 +37,7 @@ test('admin: hub, generated templates, lead CSV with mapping, inline fix, import
   test.setTimeout(120_000)
   await page.goto('/today')
   await switchTo(page, 'role-admin')
-  await page.getByTestId('sidebar').getByTestId('nav-import').click()
+  await clickNav(page, 'import')
   await expect(page.getByTestId('import-hub')).toBeVisible()
   await expect(page.getByTestId('template-cards').locator('article')).toHaveCount(5)
   await expect(page.locator('main')).not.toContainText(LEAKED_KEY)
@@ -172,7 +172,7 @@ test('history: open a job, remove it with confirm, then undo', async ({ page, co
 test('manager imports leads only: property templates locked, property wizard NoAccess', async ({ page, consoleProblems }) => {
   await page.goto('/today')
   await switchTo(page, 'role-manager')
-  await page.getByTestId('sidebar').getByTestId('nav-import').click()
+  await clickNav(page, 'import')
   await expect(page.getByTestId('import-hub')).toBeVisible()
   for (const k of ['apartments', 'villas', 'plots', 'commercial']) await expect(page.getByTestId(`locked-${k}`)).toBeVisible()
   await expect(page.getByTestId('upload-leads')).toBeVisible()
@@ -188,7 +188,7 @@ test('executives: limited hub, no bulk import or history, a pasted document beco
   await page.goto('/today')
   for (const ex of ['profile-u-arjun', 'profile-u-sneha', 'profile-u-vikram'] as const) {
     await switchTo(page, ex)
-    await page.getByTestId('sidebar').getByTestId('nav-import').click()
+    await clickNav(page, 'import')
     await expect(page.getByTestId('hub-limited')).toBeVisible()
     await expect(page.getByTestId('no-access')).toHaveCount(0)
     await expect(page.getByTestId('template-cards')).toHaveCount(0)

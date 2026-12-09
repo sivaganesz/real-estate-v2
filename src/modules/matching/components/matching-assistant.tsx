@@ -6,6 +6,7 @@
 import { useState } from 'react'
 import { Loader2, Sparkles, Wand2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { useAI } from '@/ai'
 import { DemoAIBadge } from '@/components/ai/demo-ai-badge'
 import { VoiceButton } from '@/components/ai/voice-button'
 import { Chip } from '@/components/shared/chip'
@@ -22,6 +23,7 @@ export function MatchingAssistant({ leads, properties, onApply, examples }: {
   examples: string[]
 }) {
   const { t } = useTranslation('matching')
+  const { ai } = useAI()
   const reduced = useReducedMotion()
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
@@ -45,7 +47,7 @@ export function MatchingAssistant({ leads, properties, onApply, examples }: {
       <header className="flex flex-wrap items-center gap-2">
         <span aria-hidden="true" className="flex size-7 items-center justify-center rounded-md bg-ai-gradient text-ai-foreground"><Sparkles className="size-3.5" /></span>
         <h2 className="flex-1 text-sm font-semibold">{t('assistant.title')}</h2>
-        <DemoAIBadge mode="simulated" />
+        <DemoAIBadge mode={ai.mode} />
       </header>
       <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); ask() }}>
         <Input

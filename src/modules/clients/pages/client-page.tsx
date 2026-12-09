@@ -113,8 +113,8 @@ function ClientView({ client: c }: { client: Client }) {
       />
 
       <section aria-label={t('clients:journey.title')} className="rounded-lg border bg-card p-4 shadow-card md:p-5" data-testid="client-journey">
-        {/* five equal steps that always fit (labels wrap on phones) instead of a strip cut at the right edge */}
-        <ol className="grid grid-cols-5 gap-1">
+        {/* 2 columns on phones so status words never break mid-letter, 5 equal steps from sm up */}
+        <ol className="grid grid-cols-2 gap-2 sm:grid-cols-5 sm:gap-1">
           {CLIENT_FLOW.map((s, i) => {
             const step = flowStep(c.status)
             const done = c.status !== 'cancelled' && i < step
@@ -122,11 +122,11 @@ function ClientView({ client: c }: { client: Client }) {
             return (
               <li key={s} className="min-w-0">
                 <button type="button" disabled={!edit || cur} onClick={() => move(s)} aria-current={cur ? 'step' : undefined}
-                  className="group flex w-full flex-col items-start gap-1.5 rounded-md p-1 text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-default">
-                  <span className={cn('flex size-7 items-center justify-center rounded-full border-2 text-meta font-semibold tabular-nums', cur ? 'border-primary bg-primary text-primary-foreground' : done ? 'border-success bg-success-soft text-success' : 'border-border text-muted-foreground group-enabled:group-hover:border-primary/50')}>
+                  className="group flex w-full items-center gap-2 rounded-md p-1 text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-default sm:flex-col sm:items-start sm:gap-1.5">
+                  <span className={cn('flex size-7 shrink-0 items-center justify-center rounded-full border-2 text-meta font-semibold tabular-nums', cur ? 'border-primary bg-primary text-primary-foreground' : done ? 'border-success bg-success-soft text-success' : 'border-border text-muted-foreground group-enabled:group-hover:border-primary/50')}>
                     {done ? <Check className="size-3.5" aria-hidden="true" /> : i + 1}
                   </span>
-                  <span className={cn('text-meta [overflow-wrap:anywhere]', cur ? 'font-semibold' : 'text-muted-foreground')}>{t(`clients:status.${s}`)}</span>
+                  <span className={cn('text-meta leading-tight', cur ? 'font-semibold' : 'text-muted-foreground')}>{t(`clients:status.${s}`)}</span>
                 </button>
               </li>
             )
@@ -343,14 +343,16 @@ function ClientAICard({ client: c }: { client: Client }) {
   const lead = useWholeDb().leads.find((l) => l.id === c.leadId)
   const [n, setN] = useState(0)
   const pending = c.documents.filter((d) => d.status === 'pending').map((d) => (DOC_KEY[d.name] ? t(`clients:doc.${DOC_KEY[d.name]}`) : d.name))
-  const ai2 = useAIResult<[AIText, AIText]>(lead ? `${lead.id}:${c.updatedAt}:${n}` : null, () => Promise.all([
+  const ai2 = useAIResult<AIText>(lead ? `${lead.id}:${c.updatedAt}:${n}` : null, () =>
     ai.summarize({ kind: 'lead', id: c.leadId }, context()),
-    ai.generateMessage({ leadId: c.leadId, purpose: 'reminder', channel: 'whatsapp', tone: 'english' }, context()),
-  ]))
-  const [sum, msg] = ai2.data ?? [null, null]
+  )
+  const sum = ai2.data ?? null
   const busy = ai2.loading
   if (!lead) return null
-  const text = msg ? `${msg.text}${pending.length ? `\n\n${t('clients:ai.pendingDocs', { docs: pending.join(', ') })}` : ''}` : ''
+  const first = c.name.trim().split(/\s+/)[0] || c.name
+  const text = pending.length
+    ? t('clients:ai.docReminderBody', { name: first, docs: pending.join(', ') })
+    : t('clients:ai.milestoneReminderBody', { name: first, stage: t(`catalogue:clientStatus.${c.status}`) })
   return (
     <SectionCard title={t('clients:ai.title')} icon={Sparkles} action={<span className="flex items-center gap-1"><DemoAIBadge mode={sum?.mode ?? ai.mode} /><Button variant="ghost" size="icon-sm" onClick={() => setN((x) => x + 1)} aria-label={t('leads:detail.refresh')}>{busy ? <Loader2 className="animate-spin" /> : <RefreshCw />}</Button></span>}>
       {busy && !sum ? <div className="flex flex-col gap-2"><div className="skeleton h-3 w-3/4" /><div className="skeleton h-3 w-1/2" /></div> : (

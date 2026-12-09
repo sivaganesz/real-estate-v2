@@ -152,6 +152,7 @@
     "emptyBody": "No open follow-ups need attention right now.",
     "reason": {
       "noLead": "Not linked to a lead: do it within working hours today.",
+      "taskContext": "This task has a specific action (documents or offer) — follow up directly on that instead of a generic check-in.",
       "confirmVisit": "A visit is coming up. Confirm it on WhatsApp about two hours before, with the location.",
       "switchChannel_one": "{{count}} call went unanswered this week. Switch to WhatsApp in the evening, when people are free.",
       "switchChannel_other": "{{count}} calls went unanswered this week. Switch to WhatsApp in the evening, when people are free.",

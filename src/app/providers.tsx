@@ -22,8 +22,8 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <TooltipProvider delayDuration={300}>
       {children}
-      {/* desktop: the stack sits beside the floating AI button (right-6 bottom-6, 48 px), never over it, even while sliding in */}
-      <Toaster theme={dark ? 'dark' : 'light'} position={phone ? 'top-center' : 'bottom-right'} offset={phone ? undefined : { bottom: 24, right: 84 }} visibleToasts={3} closeButton />
+      {/* top-right below topbar on desktop/tablet so bottom action buttons and the bottom-right AI FAB stay unobstructed */}
+      <Toaster theme={dark ? 'dark' : 'light'} position={phone ? 'top-center' : 'top-right'} offset={phone ? undefined : { top: 64, right: 20 }} visibleToasts={3} closeButton />
     </TooltipProvider>
   )
 }

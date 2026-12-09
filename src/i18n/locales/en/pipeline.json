@@ -218,7 +218,7 @@
   },
   "summary": {
     "open": "Open leads",
-    "openSub": "{{value}} in open deals",
+    "openSub": "Est. potential · {{value}}",
     "winRate": "Win rate",
     "winSub": "{{won}} won · {{lost}} lost",
     "weakest": "Weakest step",

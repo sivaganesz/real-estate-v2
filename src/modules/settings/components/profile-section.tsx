@@ -4,9 +4,11 @@
  * wireframe-rebuild/src/features/settings/settings-page.tsx (option cards with a live preview, arrow keys move).
  */
 import { useMemo, useState, type ReactNode } from 'react'
-import { Check, Monitor, Moon, Sun } from 'lucide-react'
+import { Check, Moon, Sun } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
 import { toast } from 'sonner'
+import { paths } from '@/app/paths'
 import { Chip } from '@/components/shared/chip'
 import { FormField } from '@/components/shared/form-field'
 import { PhoneInput } from '@/components/shared/phone-input'
@@ -15,8 +17,9 @@ import { Segmented } from '@/components/shared/segmented'
 import { toastError } from '@/components/shared/undo-toast'
 import { UserAvatar } from '@/components/shared/user-avatar'
 import { Input } from '@/components/ui/input'
-import { LANGUAGES_SPOKEN } from '@/domain/catalogue'
+import { LANGUAGES_SPOKEN, OPEN_STAGES } from '@/domain/catalogue'
 import type { Availability } from '@/domain/types'
+import { useDb } from '@/hooks/use-db'
 import { useNow } from '@/hooks/use-now'
 import { usePermission } from '@/hooks/use-permission'
 import { LANGUAGES, setLanguage, type Language } from '@/i18n'
@@ -29,13 +32,14 @@ import { cn } from '@/lib/utils'
 import { setAvailability, updateUser } from '@/services/users'
 import { SaveBar } from './save-bar'
 
-const THEME_ICON: Record<ThemeChoice, typeof Sun> = { light: Sun, dark: Moon, system: Monitor }
+const THEME_ICON: Record<ThemeChoice, typeof Sun> = { light: Sun, dark: Moon }
 
 export function ProfileSection() {
   const { t, i18n } = useTranslation(['settings', 'common', 'shell'])
   const { user, can } = usePermission()
   const [theme, setTheme] = useTheme()
   const now = useNow()
+  const openLeads = useDb((db) => db.leads.filter((l) => l.ownerId === user.id && OPEN_STAGES.includes(l.stage)).length)
   const saved = useMemo(() => ({ name: user.name, phone: user.phone, languages: [...user.languages] }), [user])
   const [d, setD] = useState(saved)
   const [tried, setTried] = useState(false)
@@ -127,11 +131,17 @@ export function ProfileSection() {
               </label>
             )}
           </div>
+          {user.availability === 'onLeave' && openLeads > 0 && (
+            <p className="mt-3 flex flex-wrap items-center gap-2 rounded-md bg-warning-soft px-3 py-2 text-sm text-warning" data-testid="leave-handover-warning">
+              <span>{t('settings:profile.leaveOpenLeads', { count: openLeads })}</span>
+              <Link className="font-medium text-primary hover:underline" to={paths.leads()}>{t('settings:profile.viewOpenLeads')}</Link>
+            </p>
+          )}
         </SectionCard>
       )}
 
       <SectionCard title={t('settings:profile.prefs')} description={t('settings:profile.prefsHint')} bodyClassName="flex flex-col gap-6">
-        <Choice label={t('shell:theme.label')} hint={t('settings:profile.themeHint')} columns={3}>
+        <Choice label={t('shell:theme.label')} hint={t('settings:profile.themeHint')} columns={2}>
           {THEMES.map((v) => {
             const Icon = THEME_ICON[v]
             return (
@@ -219,7 +229,7 @@ function ThemePreview({ choice }: { choice: ThemeChoice }) {
   )
   return (
     <span aria-hidden="true" className="flex h-20 overflow-hidden rounded-lg border">
-      {choice === 'system' ? <>{pane('light')}{pane('dark')}</> : pane(choice)}
+      {pane(choice)}
     </span>
   )
 }

@@ -4,7 +4,6 @@
  */
 import { useId } from 'react'
 import { Area, AreaChart, ResponsiveContainer, YAxis } from 'recharts'
-import { useReducedMotion } from '@/hooks/use-reduced-motion'
 import type { Tone } from '@/lib/tones'
 
 export function Sparkline({ data, tone = 'primary', height = 48, onDark, label }: {
@@ -15,7 +14,6 @@ export function Sparkline({ data, tone = 'primary', height = 48, onDark, label }
   label?: string
 }) {
   const id = useId().replace(/:/g, '')
-  const reduced = useReducedMotion()
   const color = onDark ? 'var(--primary-foreground)' : `var(--${tone})`
   const points = data.map((v, i) => ({ i, v }))
   const last = points.length - 1
@@ -32,7 +30,7 @@ export function Sparkline({ data, tone = 'primary', height = 48, onDark, label }
           <YAxis hide domain={['dataMin', 'dataMax']} />
           <Area
             type="monotone" dataKey="v" stroke={color} strokeOpacity={onDark ? 0.8 : 1} strokeWidth={1.75} fill={`url(#spark-${id})`}
-            isAnimationActive={!reduced} animationDuration={420}
+            isAnimationActive={false}
             dot={(p: { cx?: number; cy?: number; index?: number }) =>
               p.index === last && p.cx != null && p.cy != null ? <circle key="last" cx={p.cx} cy={p.cy} r={2.5} fill={color} /> : <g key={p.index} />}
             activeDot={false}

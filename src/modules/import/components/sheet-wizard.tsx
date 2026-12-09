@@ -13,7 +13,6 @@ import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { BookmarkPlus, CheckCircle2, FileSpreadsheet, Loader2, Rows3, Sparkles, Table2, Wand2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { DemoAIBadge } from '@/components/ai/demo-ai-badge'
 import { Callout } from '@/components/shared/callout'
 import { FileUploader } from '@/components/shared/file-uploader'
 import { MappingTable } from '@/components/shared/mapping-table'
@@ -24,7 +23,6 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { getAI } from '@/ai'
 import { fileKind } from '@/ai/document'
 import type { ColumnMapping, ID } from '@/domain/types'
 import { useDb } from '@/hooks/use-db'
@@ -221,7 +219,7 @@ export function SheetWizard({ kind, initialFile, onDocument }: { kind: SheetKind
               {isTemplate ? (
                 <Callout tone="success" title={t('import:columns.templateTitle')}>{t('import:columns.templateBody')}</Callout>
               ) : (
-                <Callout tone="ai" title={<span className="flex flex-wrap items-center gap-2">{t('import:columns.customTitle', { pct: Math.round(mappingConfidence(mapping) * 100) })}<DemoAIBadge mode={getAI().mode} /></span>}>
+                <Callout tone="info" title={t('import:columns.customTitle', { pct: Math.round(mappingConfidence(mapping) * 100) })}>
                   {t('import:columns.customBody')}
                 </Callout>
               )}

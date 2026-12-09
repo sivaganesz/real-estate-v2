@@ -81,5 +81,5 @@ export function retrySlot(now: Date): ISODateTime {
 /** The start of the local day of `d`. */
 export const dayStart = (d: Date) => startOfDay(d)
 
-/** 24-hour wall-clock time of a timestamp ('16:00'), for notification params. */
-export const clockTime = (iso: ISODateTime) => format(new Date(iso), 'HH:mm')
+/** 12-hour wall-clock time of a timestamp ('4:00 PM'), for notification params (matches EXE-3). */
+export const clockTime = (iso: ISODateTime) => format(new Date(iso), 'h:mm a')

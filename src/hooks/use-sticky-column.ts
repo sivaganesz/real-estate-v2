@@ -16,6 +16,7 @@ const GAP = 16
 export const STICKY_COLUMN = {
   lg: 'lg:sticky lg:top-(--sticky-top) lg:self-start',
   xl: 'xl:sticky xl:top-(--sticky-top) xl:self-start',
+  '2xl': '2xl:sticky 2xl:top-(--sticky-top) 2xl:self-start',
 } as const
 
 export function useStickyColumn<T extends HTMLElement = HTMLDivElement>() {
@@ -24,10 +25,15 @@ export function useStickyColumn<T extends HTMLElement = HTMLDivElement>() {
   const [top, setTop] = useState(TOP)
   useLayoutEffect(() => {
     if (!el) return
-    const update = () => setTop(Math.min(TOP, window.innerHeight - el.offsetHeight - GAP))
+    const topbar = document.querySelector<HTMLElement>('[data-testid="topbar"]')
+    const update = () => {
+      const headerTop = (topbar ? Math.round(topbar.getBoundingClientRect().height) : 56) + GAP
+      setTop(Math.min(headerTop, window.innerHeight - el.offsetHeight - GAP))
+    }
     update()
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(update) : null
     ro?.observe(el)
+    if (topbar) ro?.observe(topbar)
     window.addEventListener('resize', update)
     return () => {
       ro?.disconnect()

@@ -3,7 +3,7 @@
  * as "Add Priya Nair as a sales executive under Rohit, priya.nair@example.com, 98450 11122, Chennai, Tamil and English"
  * into form fields. Rule-based (regex + keyword lists over the app's own data); nothing is saved here.
  */
-import type { ID, Role, User } from '@/domain/types'
+import type { ID, MonthlyTargets, Role, User } from '@/domain/types'
 import { CITY_NAMES, LANGUAGES_SPOKEN, cityOfLocality } from '@/domain/catalogue'
 import { toE164 } from '@/lib/phone'
 import { isEmail } from '@/lib/validation'
@@ -16,6 +16,7 @@ export type UserDraft = {
   email: string
   cities: string[]
   languages: string[]
+  targets?: MonthlyTargets
 }
 
 export const EMPTY_USER_DRAFT: UserDraft = { name: '', role: 'executive', phone: '', email: '', cities: [], languages: ['English'] }

@@ -10,7 +10,7 @@
  * report). Every test checks the console stayed clean.
  */
 import type { Locator, Page } from '@playwright/test'
-import { expect, test } from './fixtures.ts'
+import { clickNav, expect, navHrefs, test } from './fixtures.ts'
 
 type Lead = { id: string; name: string; ownerId: string | null; stage: string; source: string; createdAt: string }
 type User = { id: string; name: string; role: string; status: string; availability: string; managerId?: string }
@@ -55,7 +55,7 @@ async function asManager(page: Page) {
 }
 
 async function openToday(page: Page) {
-  await page.getByTestId('sidebar').getByTestId('nav-today').click()
+  await clickNav(page, 'today')
   await expect(page).toHaveURL(/\/today$/)
   await expect(page.locator('main h1')).toBeVisible()
 }
@@ -75,7 +75,7 @@ async function ask(page: Page, text: string): Promise<Locator> {
 }
 
 async function setAutoAssign(page: Page, on: boolean) {
-  await page.getByTestId('sidebar').getByTestId('nav-settings').click()
+  await clickNav(page, 'settings')
   await page.getByRole('link', { name: /Assignment rules/ }).first().click()
   await expect(page).toHaveURL(/\/settings\/assignment$/)
   const sw = page.getByTestId('auto-assign-switch')
@@ -85,7 +85,7 @@ async function setAutoAssign(page: Page, on: boolean) {
 }
 
 async function addLeadByHand(page: Page, name: string, mobile: string) {
-  await page.getByTestId('sidebar').getByTestId('nav-leads').click()
+  await clickNav(page, 'leads')
   await expect(page.getByTestId('leads-page')).toBeVisible()
   await page.getByTestId('leads-add').click()
   const sheet = page.getByRole('dialog')
@@ -97,7 +97,7 @@ async function addLeadByHand(page: Page, name: string, mobile: string) {
 }
 
 async function importSampleLeads(page: Page) {
-  await page.getByTestId('sidebar').getByTestId('nav-import').click()
+  await clickNav(page, 'import')
   await expect(page.getByTestId('import-hub')).toBeVisible()
   await page.getByTestId('try-leads99acresExport').click()
   await expect(page.getByTestId('to-check')).toBeVisible({ timeout: 20_000 })
@@ -211,7 +211,7 @@ test('per-row Assign: the lead leaves the queue and reaches the executive (Today
   await switchTo(page, `profile-${to.id}`)
   await openToday(page)
   await expect(page.locator('main')).toContainText('Aditya Rao')
-  await page.getByTestId('sidebar').getByRole('link', { name: /Notifications/ }).or(page.getByTestId('topbar').getByRole('button', { name: /Notifications/ })).first().click()
+  await page.getByTestId('topbar').getByRole('button', { name: /Notifications/ }).first().click()
   await expect(page.getByText('New lead assigned: Aditya Rao').first()).toBeVisible()
   expect(consoleProblems).toEqual([])
 })
@@ -401,7 +401,7 @@ test('assign dialog shows workload, follow-ups, today, conversion and availabili
 test('bulk reassign from the Leads table: both executives notified, one Undo restores', async ({ page, consoleProblems }) => {
   test.setTimeout(90_000)
   await asManager(page)
-  await page.getByTestId('sidebar').getByTestId('nav-leads').click()
+  await clickNav(page, 'leads')
   await page.getByRole('button', { name: 'Table', exact: true }).click()
   await page.getByRole('checkbox', { name: 'Select Harish Reddy' }).click()
   await page.getByRole('checkbox', { name: 'Select Deepak Verma' }).click()
@@ -448,7 +448,7 @@ test('bulk reassign from the Leads table: both executives notified, one Undo res
 
 test('MGR-4: the bulk selection clears after a bulk assign', async ({ page, consoleProblems }) => {
   await asManager(page)
-  await page.getByTestId('sidebar').getByTestId('nav-leads').click()
+  await clickNav(page, 'leads')
   await page.getByRole('button', { name: 'Table', exact: true }).click()
   await page.getByRole('checkbox', { name: 'Select Harish Reddy' }).click()
   await page.getByRole('checkbox', { name: 'Select Deepak Verma' }).click()
@@ -489,7 +489,7 @@ test('MGR-9: Needs attention offers "Assign", not "Reassign", for a lead still i
 
 test('team availability: the manager puts Vikram on leave; auto-assign skips him and the dialog warns before picking him', async ({ page, consoleProblems }) => {
   await asManager(page)
-  await page.getByTestId('sidebar').getByTestId('nav-team').click()
+  await clickNav(page, 'team')
   await expect(page).toHaveURL(/\/team$/)
   // managers do not create users
   await expect(page.getByRole('button', { name: /Add user/ })).toHaveCount(0)
@@ -524,7 +524,7 @@ test('auto-distribution off: manual, AI-created and imported leads wait in the q
   await expect(page.locator('[data-sonner-toast]').filter({ hasText: 'Auto-assignment is off' })).toBeVisible()
 
   // a lead typed by hand
-  await page.getByTestId('sidebar').getByTestId('nav-leads').click()
+  await clickNav(page, 'leads')
   await page.getByTestId('leads-add').click()
   const sheet = page.getByRole('dialog')
   await expect(sheet.getByTestId('lead-owner')).toContainText('Leave unassigned')
@@ -655,7 +655,7 @@ test('team pipeline monitoring: every executive\'s deals, executive filter, stal
   await page.getByRole('option', { name: /Sneha Reddy/ }).click()
   await page.keyboard.press('Escape')
   await expect(page).toHaveURL(/owner=u-sneha/)
-  await expect(cards).toHaveCount(db.leads.filter((l) => l.ownerId === 'u-sneha').length)
+  await expect(cards).toHaveCount(db.leads.filter((l) => l.ownerId === 'u-sneha' && !['booked', 'converted', 'lost'].includes(l.stage)).length)
 
   const stalled = page.getByTestId('stalled-panel')
   await expect(stalled.getByTestId('demo-ai-badge').first()).toBeVisible()
@@ -666,7 +666,7 @@ test('team pipeline monitoring: every executive\'s deals, executive filter, stal
 
 test('team reports are scoped to Rohit\'s team, with export', async ({ page, consoleProblems }) => {
   await asManager(page)
-  await page.getByTestId('sidebar').getByTestId('nav-reports').click()
+  await clickNav(page, 'reports')
   await expect(page.locator('main')).toContainText('Team: Rohit Khanna', { timeout: 20_000 })
   await expect(page.getByRole('button', { name: /Export CSV/ })).toBeVisible()
   await page.getByTestId('reports-page').getByRole('radio', { name: 'Team', exact: true }).or(page.getByTestId('reports-page').getByRole('button', { name: 'Team', exact: true })).first().click()
@@ -682,7 +682,7 @@ test('team reports are scoped to Rohit\'s team, with export', async ({ page, con
 
 test('limited settings: profile and team assignment rules only; the rest shows NoAccess with a reason', async ({ page, consoleProblems }) => {
   await asManager(page)
-  await page.getByTestId('sidebar').getByTestId('nav-settings').click()
+  await clickNav(page, 'settings')
   const tiles = page.getByTestId('settings-tiles')
   await expect(tiles).toContainText('Profile and preferences')
   await expect(tiles).toContainText('Assignment rules')
@@ -703,14 +703,14 @@ test('limited settings: profile and team assignment rules only; the rest shows N
 test('blocked actions: no property delete, no user management, no property import; AI refuses with the reason', async ({ page, consoleProblems }) => {
   await asManager(page)
   // property: status can change, delete is not offered (list and detail)
-  await page.getByTestId('sidebar').getByTestId('nav-properties').click()
+  await clickNav(page, 'properties')
   await expect(page.getByRole('button', { name: /^Delete/ })).toHaveCount(0)
   await page.goto('/properties/PRP-1001')
   await expect(page.locator('main h1')).toBeVisible()
   await expect(page.getByRole('button', { name: /Delete/ })).toHaveCount(0)
 
   // users: no Add user; a deactivated user's menu has no Activate; the admin is outside the team
-  await page.getByTestId('sidebar').getByTestId('nav-team').click()
+  await clickNav(page, 'team')
   await expect(page.getByRole('button', { name: /Add user/ })).toHaveCount(0)
   await page.getByRole('button', { name: 'Actions for Kavya Joshi' }).click()
   await expect(page.getByRole('menuitem', { name: /Activate|Deactivate|Change role/ })).toHaveCount(0)
@@ -778,7 +778,7 @@ test('MGR-8: "Who is overloaded?" does not call the lightest executive overloade
 
 test('MGR-10: the Leads "Unassigned" card counts SLA breaches among the unassigned leads', async ({ page, consoleProblems }) => {
   await asManager(page)
-  await page.getByTestId('sidebar').getByTestId('nav-leads').click()
+  await clickNav(page, 'leads')
   const card = page.getByTestId('leads-page').getByRole('button', { name: /UNASSIGNED|Unassigned/ }).filter({ hasText: /past the first-call SLA/ }).first()
   const text = await card.innerText()
   const total = Number(text.match(/\n(\d+)\n/)?.[1] ?? text.match(/(\d+)/)![1])
@@ -791,11 +791,11 @@ test('MGR-10: the Leads "Unassigned" card counts SLA breaches among the unassign
 test('every manager page and sub-page loads without console errors', async ({ page, consoleProblems }) => {
   test.setTimeout(120_000)
   await asManager(page)
-  const sidebar = page.getByTestId('sidebar')
-  const hrefs = await sidebar.locator('a[data-testid^="nav-"]').evaluateAll((els) => els.map((e) => e.getAttribute('href') ?? ''))
+  const hrefs = await navHrefs(page)
   expect(hrefs).toEqual(expect.arrayContaining(['/today', '/leads', '/pipeline', '/team', '/reports', '/import', '/settings', '/activity']))
   for (const href of hrefs) {
-    await sidebar.locator(`a[data-testid^="nav-"][href="${href}"]`).click()
+    const key = href.replace(/^\//, '').split('/')[0]
+    await clickNav(page, key)
     await expect(page.locator('main h1')).toBeVisible()
     await expect(page.getByTestId('no-access')).toHaveCount(0)
   }
@@ -863,18 +863,18 @@ test('R2 manager main journey: queue, assign, auto-assign, reassign, pipeline to
   await switchTo(page, 'role-manager')
 
   // pipeline: drag a deal to Negotiation, then Booked through the dialog (amount + property)
-  await page.getByTestId('sidebar').getByTestId('nav-pipeline').click()
+  await clickNav(page, 'pipeline')
   await expect(page.getByTestId('pipeline-page')).toBeVisible()
   const cardOf = (n: string) => page.getByTestId('deal-card').filter({ has: page.getByRole('link', { name: n, exact: true }) })
   const drag = async (from: Locator, to: Locator) => {
+    await to.scrollIntoViewIfNeeded()
     await from.scrollIntoViewIfNeeded()
     const a = (await from.boundingBox())!
-    await page.mouse.move(a.x + a.width / 2, a.y + a.height - 12)
-    await page.mouse.down()
-    await page.mouse.move(a.x + a.width / 2 + 20, a.y + a.height - 12, { steps: 4 })
-    await to.scrollIntoViewIfNeeded()
     const b = (await to.boundingBox())!
-    await page.mouse.move(b.x + b.width / 2, b.y + 140, { steps: 12 })
+    await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(a.x + a.width / 2 + 12, a.y + a.height / 2, { steps: 5 })
+    await page.mouse.move(b.x + b.width / 2, b.y + 160, { steps: 15 })
     await page.mouse.up()
   }
   const mover = db2.leads.find((l) => l.stage === 'siteVisitDone' && TEAM.includes(l.ownerId ?? ''))!
@@ -898,7 +898,7 @@ test('R2 manager main journey: queue, assign, auto-assign, reassign, pipeline to
   await expect.poll(async () => (await leadByName(page, mover.name)).stage).toBe('booked')
 
   // team report
-  await page.getByTestId('sidebar').getByTestId('nav-reports').click()
+  await clickNav(page, 'reports')
   await expect(page.locator('main')).toContainText('Team: Rohit Khanna', { timeout: 20_000 })
   await page.goto('/reports/team')
   for (const n of ['Arjun', 'Sneha', 'Vikram']) await expect(page.locator('main')).toContainText(n)

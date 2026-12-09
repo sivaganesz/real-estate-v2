@@ -50,8 +50,7 @@
   "theme": {
     "label": "Theme",
     "light": "Light",
-    "dark": "Dark",
-    "system": "Match my device"
+    "dark": "Dark"
   },
   "language": {
     "label": "Language",

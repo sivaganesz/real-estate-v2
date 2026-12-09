@@ -193,8 +193,8 @@ function TeamSnapshot({ rows, db }: { rows: ExecRow[]; db: DB }) {
       </span>
     ) },
     { key: 'open', header: t('today:admin.team.open'), align: 'right', cell: (r) => r.openLeads },
-    { key: 'calls', header: t('today:admin.team.calls'), align: 'right', hideBelow: 'md', cell: (r) => r.callsToday },
-    { key: 'visits', header: t('today:admin.team.visits'), align: 'right', hideBelow: 'md', cell: (r) => r.visitsToday },
+    { key: 'calls', header: t('today:admin.team.calls'), align: 'right', hideBelow: 'lg', cell: (r) => r.callsToday },
+    { key: 'visits', header: t('today:admin.team.visits'), align: 'right', hideBelow: 'lg', cell: (r) => r.visitsToday },
     { key: 'overdue', header: t('today:admin.team.overdue'), align: 'right', cell: (r) => <span className={cn(r.overdue && 'font-semibold text-danger')}>{r.overdue}</span> },
     { key: 'conv', header: t('today:admin.team.conversion'), align: 'right', hideBelow: '2xl', cell: (r) => `${r.conversionPct}%` },
   ]

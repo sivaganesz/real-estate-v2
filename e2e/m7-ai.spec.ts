@@ -201,7 +201,7 @@ test('executives Arjun and Vikram see only their own work', async ({ page, conso
 test('@phone the panel fills the screen without sideways scrolling', async ({ page, consoleProblems }) => {
   await page.goto('/leads/LEAD-1001')
   await expect(page.locator('main h1')).toBeVisible()
-  await page.getByRole('button', { name: /ask ai|assistant/i }).first().click()
+  await page.getByRole('button', { name: /search|ask ai|assistant/i }).first().click()
   await expect(page.getByTestId('ai-panel')).toBeVisible()
   const box = await page.getByTestId('ai-panel').boundingBox()
   expect(box?.width).toBeGreaterThanOrEqual((page.viewportSize()?.width ?? 0) - 1)

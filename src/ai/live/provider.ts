@@ -1,35 +1,101 @@
 /**
- * The live AI provider stub (master prompt §12.1). It POSTs `{ task, input, context }` to VITE_AI_ENDPOINT — a backend
- * proxy that holds the model key (never a vendor URL with a key in the frontend) — and expects the same JSON shapes as
- * the simulated provider. Any method that fails, times out or is not implemented by the proxy falls back to the
- * simulated provider for that call, and the result then says mode 'simulated' (the UI shows the Demo AI badge).
+ * Live Perfox AI provider (master prompt §12.1): POSTs `{ task, input, context, perfox }` to VITE_AI_ENDPOINT
+ * (a backend/Perfox proxy that holds credentials — never a secret key in frontend code). Sends an RBAC-scoped CRM
+ * snapshot so Perfox can answer questions, extract structured records, and optionally emit `uiActions` (`drive_ui`)
+ * over the client-side store. Falls back cleanly per call to the simulated provider when offline or unconfigured.
  */
+import { visible } from '@/services/queries/visibility'
+import { dispatchDriveUI, type DriveUIAction } from './drive-ui'
 import type { AIContext, AIService, AITask } from '../types'
 
 const TIMEOUT_MS = 15_000
 
-/** What the proxy gets about the context: never the whole database. */
-const slim = (ctx: AIContext) => ({
-  actor: { id: ctx.actor.id, name: ctx.actor.name, role: ctx.role },
-  route: ctx.route,
-  selection: ctx.selection,
-  now: ctx.now.toISOString(),
-})
+export interface LiveProviderOptions {
+  model?: string
+  agentId?: string
+  kbId?: string
+  token?: string
+}
 
-export function createLiveProvider(endpoint: string, fallback: AIService, model?: string): AIService {
+/** RBAC-scoped snapshot for Perfox / backend proxy: never sends records the active role cannot see. */
+function buildLiveContext(ctx: AIContext) {
+  const db = ctx.db()
+  const leads = visible.leads(db, ctx.actor)
+  const properties = db.properties
+  const appointments = visible.appointments(db, ctx.actor)
+  const tasks = visible.tasks(db, ctx.actor)
+
+  let record: Record<string, unknown> | undefined
+  if (ctx.selection) {
+    const { kind, id } = ctx.selection
+    if (kind === 'lead') {
+      const lead = leads.find((l) => l.id === id)
+      if (lead) {
+        record = {
+          kind,
+          lead,
+          recentActivities: db.activities.filter((a) => a.refs.some((r) => r.kind === 'lead' && r.id === id)).slice(0, 8),
+          openTasks: tasks.filter((t) => t.leadId === id && t.status === 'open').slice(0, 6),
+          upcomingAppointments: appointments.filter((a) => a.leadId === id).slice(0, 5),
+        }
+      }
+    } else if (kind === 'client') {
+      const client = visible.clients(db, ctx.actor).find((c) => c.id === id)
+      if (client) record = { kind, client }
+    } else if (kind === 'property') {
+      const property = properties.find((p) => p.id === id)
+      if (property) record = { kind, property }
+    } else if (kind === 'appointment') {
+      const appointment = appointments.find((a) => a.id === id)
+      if (appointment) record = { kind, appointment }
+    }
+  }
+
+  return {
+    actor: { id: ctx.actor.id, name: ctx.actor.name, role: ctx.role },
+    route: ctx.route,
+    selection: ctx.selection,
+    now: ctx.now.toISOString(),
+    record,
+    summary: {
+      leads: leads.slice(0, 40).map((l) => ({
+        id: l.id, name: l.name, stage: l.stage, ownerId: l.ownerId, phone: l.phone,
+        budgetMax: l.requirement.budgetMax, localities: l.requirement.localities, configurations: l.requirement.configurations,
+      })),
+      properties: properties.slice(0, 30).map((p) => ({
+        id: p.id, title: p.title, type: p.type, status: p.status, price: p.price, locality: p.location.locality, city: p.location.city,
+      })),
+      team: db.users.filter((u) => u.status === 'active').map((u) => ({ id: u.id, name: u.name, role: u.role, availability: u.availability })),
+    },
+  }
+}
+
+export function createLiveProvider(endpoint: string, fallback: AIService, opts: LiveProviderOptions | string = {}): AIService {
+  const options: LiveProviderOptions = typeof opts === 'string' ? { model: opts } : opts
   async function call<T>(task: AITask, input: unknown, ctx: AIContext, simulate: () => Promise<T>): Promise<T> {
     const ctrl = new AbortController()
     const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS)
     try {
+      const headers: Record<string, string> = { 'content-type': 'application/json' }
+      if (options.token) headers.authorization = `Bearer ${options.token}`
       const res = await fetch(endpoint, {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ task, input, context: slim(ctx), model }),
+        headers,
+        body: JSON.stringify({
+          task,
+          input,
+          context: buildLiveContext(ctx),
+          model: options.model,
+          perfox: (options.agentId || options.kbId) ? { agentId: options.agentId, kbId: options.kbId } : undefined,
+        }),
         signal: ctrl.signal,
       })
       if (!res.ok) throw new Error(`AI proxy ${res.status}`)
-      const data = (await res.json()) as T
-      if (data && typeof data === 'object' && !Array.isArray(data)) return { ...data, mode: 'live' } as T
+      const data = (await res.json()) as T & { uiActions?: DriveUIAction[] }
+      if (data && typeof data === 'object' && !Array.isArray(data)) {
+        if ('uiActions' in data) dispatchDriveUI(data.uiActions)
+        return { ...data, mode: 'live' } as T
+      }
       return data
     } catch {
       return simulate()

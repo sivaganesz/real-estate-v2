@@ -56,7 +56,7 @@ export default function SettingsSectionPage() {
   return (
     <div className="flex flex-col gap-4">
       {allowed.length > 1 && back}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[14rem_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[15.5rem_minmax(0,1fr)]">
         {allowed.length > 1 && (
           <aside className="hidden lg:block">
             <div className="sticky top-20 flex flex-col gap-2">
