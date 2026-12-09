@@ -45,25 +45,27 @@ export function MatchingSection() {
   const ok = weightsValid(d.weights)
   const minOk = Number.isInteger(d.minScore) && d.minScore >= 0 && d.minScore <= 100
   const capOk = Number.isInteger(d.perProjectCap) && d.perProjectCap >= 1 && d.perProjectCap <= 10
-  const dirty = JSON.stringify(d) !== JSON.stringify(saved)
+  const matchingDirty = JSON.stringify(d) !== JSON.stringify(saved)
+  const costsValid = costs.stampDutyPct >= 0 && costs.registrationPct >= 0 && costs.otherPct >= 0
+  const costsDirty = JSON.stringify(costs) !== JSON.stringify(savedCosts)
+  const dirty = matchingDirty || costsDirty
   const setW = (k: keyof Weights, v: number) => {
     setD((x) => ({ ...x, weights: { ...x.weights, [k]: Math.round(v * 100) / 100 } }))
     setLast(k)
   }
   const save = () => {
     try {
-      const r = updateSettings('matching', d)
-      toastUndo(t('matching.saved'), r.undoToken)
-    } catch (e) {
-      toastError(e)
-    }
-  }
-  const costsValid = costs.stampDutyPct >= 0 && costs.registrationPct >= 0 && costs.otherPct >= 0
-  const costsDirty = JSON.stringify(costs) !== JSON.stringify(savedCosts)
-  const saveCosts = () => {
-    try {
-      const r = updateSettings('costs', costs)
-      toastUndo(t('matching.costsSaved'), r.undoToken)
+      if (matchingDirty && costsDirty) {
+        updateSettings('matching', d)
+        const r = updateSettings('costs', costs)
+        toastUndo(t('matching.saved'), r.undoToken)
+      } else if (matchingDirty) {
+        const r = updateSettings('matching', d)
+        toastUndo(t('matching.saved'), r.undoToken)
+      } else if (costsDirty) {
+        const r = updateSettings('costs', costs)
+        toastUndo(t('matching.costsSaved'), r.undoToken)
+      }
     } catch (e) {
       toastError(e)
     }
@@ -112,12 +114,6 @@ export function MatchingSection() {
         </div>
       </SectionCard>
 
-      <SaveBar
-        dirty={dirty} valid={ok && minOk && capOk} invalidText={!ok ? t('matching.sumBad') : t('errors.range', { min: 1, max: 10 })}
-        onSave={save} onDiscard={() => setD(saved)} testId="matching-save"
-        className="sticky bottom-20 z-10 fab-clear rounded-lg border bg-card/95 p-3 shadow-md backdrop-blur md:bottom-4"
-      />
-
       <SectionCard title={t('matching.costsTitle')} description={t('matching.costsBody')} icon={Percent} data-testid="costs-card">
         <div className="grid gap-4 sm:grid-cols-3">
           {([
@@ -143,7 +139,9 @@ export function MatchingSection() {
       </SectionCard>
 
       <SaveBar
-        dirty={costsDirty} valid={costsValid} onSave={saveCosts} onDiscard={() => setCosts(savedCosts)} testId="costs-save"
+        dirty={dirty} valid={ok && minOk && capOk && costsValid} invalidText={!ok ? t('matching.sumBad') : t('errors.range', { min: 1, max: 10 })}
+        onSave={save} onDiscard={() => { setD(saved); setCosts(savedCosts) }} testId="matching-save"
+        className="sticky bottom-20 z-10 fab-clear rounded-lg border bg-card/95 p-3 shadow-md backdrop-blur md:bottom-4"
       />
     </div>
   )
