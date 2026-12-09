@@ -45,7 +45,7 @@ export function UserFormDrawer({ open, onOpenChange, editing, onSaved }: {
   const leads = useDb((x) => x.leads)
   const managers = useMemo(() => users.filter((u) => u.role === 'manager' && u.status === 'active'), [users])
   const initial = useMemo<UserDraft>(() => (editing
-    ? { name: editing.name, role: editing.role, managerId: editing.managerId, phone: editing.phone, email: editing.email, cities: [...editing.cities], languages: [...editing.languages] }
+    ? { name: editing.name, role: editing.role, managerId: editing.managerId, phone: editing.phone, email: editing.email, cities: [...editing.cities], languages: [...editing.languages], targets: editing.targets ? { ...editing.targets } : undefined }
     : { ...EMPTY_USER_DRAFT, managerId: managers[0]?.id }), [editing, managers])
   // mounted fresh each time it opens (callers render it only while open)
   const [d, setD] = useState<UserDraft>(initial)
@@ -99,8 +99,9 @@ export function UserFormDrawer({ open, onOpenChange, editing, onSaved }: {
     }
     try {
       const managerId = d.role === 'executive' ? d.managerId : undefined
+      const targets = d.role === 'executive' && d.targets && (d.targets.calls || d.targets.siteVisits || d.targets.bookings || d.targets.revenue) ? d.targets : undefined
       if (editing) {
-        const patch = { name: d.name.trim(), role: d.role, managerId, phone: d.phone, email: d.email.trim(), cities: d.cities, languages: d.languages }
+        const patch = { name: d.name.trim(), role: d.role, managerId, phone: d.phone, email: d.email.trim(), cities: d.cities, languages: d.languages, targets }
         // an executive moving to another role hands their open leads over first (same choices as deactivation)
         if (editing.role === 'executive' && d.role !== 'executive' && openLeadCount({ leads }, editing.id) > 0) {
           setHandOver(patch)
@@ -110,7 +111,7 @@ export function UserFormDrawer({ open, onOpenChange, editing, onSaved }: {
         toast.success(t('team:form.updated', { name: d.name.trim() }))
         onSaved?.(editing.id)
       } else {
-        const { id } = createUser({ name: d.name, role: d.role, managerId, phone: d.phone, email: d.email, cities: d.cities, languages: d.languages.length ? d.languages : ['English'] })
+        const { id } = createUser({ name: d.name, role: d.role, managerId, phone: d.phone, email: d.email, cities: d.cities, languages: d.languages.length ? d.languages : ['English'], targets })
         toast.success(t('team:form.created', { name: d.name.trim(), role: t(`common:roles.${d.role}`) }))
         onSaved?.(id)
       }
@@ -225,6 +226,36 @@ export function UserFormDrawer({ open, onOpenChange, editing, onSaved }: {
             </div>
           </fieldset>
         </AIField>
+
+        {d.role === 'executive' && (
+          <fieldset className="sm:col-span-2 flex flex-col gap-2" data-testid="user-targets">
+            <legend className="mb-1 text-sm font-medium">{t('team:form.targetsTitle')} <span className="font-normal text-muted-foreground">{t('common:optional')}</span></legend>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {([
+                ['calls', 'targetsCalls'],
+                ['siteVisits', 'targetsVisits'],
+                ['bookings', 'targetsBookings'],
+                ['revenue', 'targetsRevenue'],
+              ] as const).map(([key, labelKey]) => (
+                <label key={key} className="flex flex-col gap-1 text-xs font-medium text-muted-foreground">
+                  {t(`team:form.${labelKey}`)}
+                  <Input
+                    type="number"
+                    min={0}
+                    inputMode="numeric"
+                    value={d.targets?.[key] ?? ''}
+                    onChange={(e) => {
+                      const val = Math.max(0, Number(e.target.value) || 0)
+                      const cur = d.targets ?? { calls: 0, siteVisits: 0, bookings: 0, revenue: 0 }
+                      edit('targets', { ...cur, [key]: val })
+                    }}
+                    data-testid={`user-target-${key}`}
+                  />
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        )}
       </div>
       {handOver && editing && (
         <RedistributeDialog

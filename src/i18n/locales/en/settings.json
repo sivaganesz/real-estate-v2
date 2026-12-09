@@ -278,7 +278,13 @@
     "minScoreHint": "Matches below this are hidden from suggestions.",
     "cap": "Most matches per project",
     "capHint": "Stops one big project filling the whole list.",
-    "saved": "Matching settings saved"
+    "saved": "Matching settings saved",
+    "costsTitle": "Closing costs",
+    "costsBody": "Percentages used for Cost Sheet previews on bookings.",
+    "stampDutyPct": "Stamp duty (%)",
+    "registrationPct": "Registration (%)",
+    "otherPct": "Other (%)",
+    "costsSaved": "Closing costs saved"
   },
   "sla": {
     "title": "Response times",
@@ -304,6 +310,14 @@
     "hotAt": "Hot from score",
     "bandAria": "Cold below {{warm}}, warm from {{warm}}, hot from {{hot}}",
     "saved": "Thresholds saved"
+  },
+  "mappingProfiles": {
+    "title": "Import mapping profiles",
+    "body": "Saved CSV/Excel column mappings reused across imports.",
+    "empty": "No saved mapping profiles yet. Save one during an import.",
+    "columns": "{{count}} columns",
+    "remove": "Remove",
+    "removed": "Mapping profile removed"
   },
   "users": {
     "title": "People",

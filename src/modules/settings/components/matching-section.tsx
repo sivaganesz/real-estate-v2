@@ -5,7 +5,7 @@
  * the cap per project. Save with Undo.
  */
 import { useState } from 'react'
-import { Scale } from 'lucide-react'
+import { Percent, Scale } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { SectionCard } from '@/components/shared/section-card'
 import { toastError, toastUndo } from '@/components/shared/undo-toast'
@@ -26,13 +26,20 @@ const SEG = ['bg-chart-1', 'bg-chart-2', 'bg-chart-3', 'bg-chart-4', 'bg-chart-5
 export function MatchingSection() {
   const { t } = useTranslation('settings')
   const saved = useDb((db) => db.settings.matching)
+  const savedCosts = useDb((db) => db.settings.costs)
   const [d, setD] = useState<Settings['matching']>(saved)
+  const [costs, setCosts] = useState<Settings['costs']>(savedCosts)
   const [last, setLast] = useState<keyof Weights>('budget')
   const [base, setBase] = useState(saved)
+  const [baseCosts, setBaseCosts] = useState(savedCosts)
   // a save (or Undo) elsewhere replaces the draft with the stored value
   if (base !== saved) {
     setBase(saved)
     setD(saved)
+  }
+  if (baseCosts !== savedCosts) {
+    setBaseCosts(savedCosts)
+    setCosts(savedCosts)
   }
   const sum = weightsSum(d.weights)
   const ok = weightsValid(d.weights)
@@ -47,6 +54,16 @@ export function MatchingSection() {
     try {
       const r = updateSettings('matching', d)
       toastUndo(t('matching.saved'), r.undoToken)
+    } catch (e) {
+      toastError(e)
+    }
+  }
+  const costsValid = costs.stampDutyPct >= 0 && costs.registrationPct >= 0 && costs.otherPct >= 0
+  const costsDirty = JSON.stringify(costs) !== JSON.stringify(savedCosts)
+  const saveCosts = () => {
+    try {
+      const r = updateSettings('costs', costs)
+      toastUndo(t('matching.costsSaved'), r.undoToken)
     } catch (e) {
       toastError(e)
     }
@@ -99,6 +116,34 @@ export function MatchingSection() {
         dirty={dirty} valid={ok && minOk && capOk} invalidText={!ok ? t('matching.sumBad') : t('errors.range', { min: 1, max: 10 })}
         onSave={save} onDiscard={() => setD(saved)} testId="matching-save"
         className="sticky bottom-20 z-10 fab-clear rounded-lg border bg-card/95 p-3 shadow-md backdrop-blur md:bottom-4"
+      />
+
+      <SectionCard title={t('matching.costsTitle')} description={t('matching.costsBody')} icon={Percent} data-testid="costs-card">
+        <div className="grid gap-4 sm:grid-cols-3">
+          {([
+            ['stampDutyPct', 'stampDutyPct'],
+            ['registrationPct', 'registrationPct'],
+            ['otherPct', 'otherPct'],
+          ] as const).map(([key, label]) => (
+            <label key={key} className="flex flex-col gap-1.5 text-sm font-medium">
+              {t(`matching.${label}`)}
+              <Input
+                type="number"
+                step="0.1"
+                min={0}
+                max={30}
+                value={costs[key]}
+                onChange={(e) => setCosts((c) => ({ ...c, [key]: Math.max(0, Number(e.target.value) || 0) }))}
+                className="w-28 tabular-nums"
+                data-testid={`cost-${key}`}
+              />
+            </label>
+          ))}
+        </div>
+      </SectionCard>
+
+      <SaveBar
+        dirty={costsDirty} valid={costsValid} onSave={saveCosts} onDiscard={() => setCosts(savedCosts)} testId="costs-save"
       />
     </div>
   )
